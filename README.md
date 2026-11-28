@@ -281,6 +281,7 @@ a 1% buffer.
 
 | | |
 |---|---|
+| [docs/Degen-Cheat-Sheet.pdf](docs/Degen-Cheat-Sheet.pdf) | Two-page cheat sheet: the eight moves from stalk to kill, every order command, fees, the rules |
 | [docs/INSTALL.md](docs/INSTALL.md) | Step-by-step install, funding, withdrawing, updating, removing |
 | [docs/CLAUDE-CODE.md](docs/CLAUDE-CODE.md) | Driving it by talking: phrases, status line, permissions |
 | [docs/TOOLS.md](docs/TOOLS.md) | Every tool, every flag, how to read the output |

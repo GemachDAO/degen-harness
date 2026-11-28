@@ -16,3 +16,4 @@ node_modules/
 .dolt/
 *.db
 .beads-credential-key
+docs/cheatsheet/.build.html

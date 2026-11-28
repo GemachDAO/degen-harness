@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Degen cheat sheet: stalk to kill</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;700&family=Noto+Serif+JP:wght@700;900&display=swap" rel="stylesheet">
+<style>
+  @page { size: 8.5in 11in; margin: 0; }
+  :root {
+    --black: #060A17; --navy9: #161D2F; --navy8: #152037; --navy6: #192843; --navy5: #2E4164;
+    --slate5: #4D5972; --slate4: #697083; --slate3: #81899F; --silver3: #A1A5B3; --silver2: #D5D9E1;
+    --red: #DF2E2E; --green: #49B875; --blue: #61B8FF;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: var(--black); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { font-family: 'Inter', -apple-system, system-ui, sans-serif; color: var(--silver2); font-size: 8.6pt; line-height: 1.38; }
+  .page { width: 8.5in; height: 11in; padding: 0.42in 0.48in 0.36in; position: relative; overflow: hidden; background: var(--black); page-break-after: always; display: flex; flex-direction: column; }
+  .page:last-child { page-break-after: auto; }
+  code, pre, .mono { font-family: 'JetBrains Mono', 'DejaVu Sans Mono', monospace; }
+  .jp { font-family: 'Noto Serif JP', serif; font-weight: 900; }
+
+  /* page furniture */
+  .bar { display: flex; justify-content: space-between; align-items: center; font-size: 7.4pt; letter-spacing: .16em; color: var(--slate3); padding-bottom: 7px; border-bottom: 1px solid rgba(161,165,179,.22); font-weight: 600; }
+  .bar .brand { display: flex; align-items: center; gap: 8px; color: var(--silver2); }
+  .bar .brand svg { width: 15px; height: 17px; color: #fff; }
+  .foot { margin-top: auto; padding-top: 7px; border-top: 1px solid rgba(161,165,179,.22); display: flex; justify-content: space-between; gap: 18px; font-size: 6.8pt; color: var(--slate3); }
+  .foot b { color: var(--silver2); font-weight: 600; }
+
+  /* hero */
+  .hero { position: relative; height: 1.86in; margin-top: 6px; }
+  .hero .eyebrow { font-size: 6.9pt; letter-spacing: .2em; color: var(--red); font-weight: 700; padding-top: 12px; }
+  .hero h1 { white-space: nowrap; font-size: 47pt; line-height: 1; font-weight: 900; letter-spacing: -.035em; color: #fff; text-transform: uppercase; margin-top: 8px; }
+  .hero h1 span { color: var(--red); }
+  .hero .sub { margin-top: 7px; font-size: 8.8pt; color: var(--silver3); max-width: 5.1in; line-height: 1.42; }
+  .hero .sub b { color: #fff; font-weight: 600; }
+  .hero .lion { position: absolute; right: 0.74in; top: 8px; width: 1.12in; color: #fff; opacity: .13; }
+  .hero .seal { position: absolute; right: 0; top: 10px; width: .4in; padding: 6px 0 7px; background: var(--red); color: #fff; text-align: center; font-size: 14.5pt; line-height: 1.14; }
+  .hero .sealcap { position: absolute; right: .5in; top: 1.02in; width: 1.5in; text-align: right; font-size: 5.6pt; letter-spacing: .14em; color: var(--slate3); line-height: 1.5; }
+  .hero .sealcap b { color: var(--silver2); }
+  .slash { position: absolute; left: -0.48in; bottom: 0; height: .36in; width: calc(100% + .96in); }
+
+  /* the eight moves */
+  .moves { margin-top: 4px; display: flex; flex-direction: column; flex: 1; }
+  .move { display: grid; grid-template-columns: .4in 1.46in 1.62in 1fr; column-gap: 11px; padding: 7px 0 5px; border-bottom: 1px solid rgba(161,165,179,.14); flex: 1; align-items: start; }
+  .move:last-child { border-bottom: 0; }
+  .move .n { font-size: 21pt; line-height: 1; color: var(--red); text-align: center; padding-top: 1px; }
+  .move .n small { display: block; font-family: 'Inter'; font-size: 6.2pt; letter-spacing: .18em; color: var(--slate4); font-weight: 700; margin-top: 5px; }
+  .move h2 { font-size: 13.5pt; font-weight: 900; letter-spacing: .01em; color: #fff; line-height: 1; text-transform: uppercase; }
+  .move .why { margin-top: 4px; color: var(--silver3); font-size: 7.6pt; line-height: 1.36; }
+  .lbl { font-size: 6.1pt; letter-spacing: .2em; color: var(--slate4); font-weight: 700; margin-bottom: 3px; }
+  .say { font-style: italic; color: #fff; font-size: 7.7pt; line-height: 1.42; }
+  .say i { color: var(--slate4); font-style: normal; padding: 0 2px; }
+  .run code { display: block; font-size: 6.4pt; line-height: 1.5; color: var(--silver2); white-space: pre; }
+  .run code em { color: var(--slate3); font-style: normal; }
+  .run code b { color: #fff; font-weight: 700; }
+  .read { margin-top: 3px; font-size: 7pt; color: var(--silver3); line-height: 1.36; }
+  .read b { color: var(--silver2); font-weight: 600; }
+  .live { display: inline-block; font-size: 5.8pt; letter-spacing: .16em; font-weight: 800; color: var(--red); border: 1px solid var(--red); padding: 1px 5px 1px 6px; margin-top: 5px; }
+  .safe { display: inline-block; font-size: 5.8pt; letter-spacing: .16em; font-weight: 800; color: var(--slate3); border: 1px solid var(--slate5); padding: 1px 5px 1px 6px; margin-top: 5px; }
+
+  /* page two */
+  .p2head { margin-top: 10px; display: flex; align-items: flex-end; justify-content: space-between; }
+  .p2head h1 { font-size: 23pt; font-weight: 900; letter-spacing: -.02em; color: #fff; text-transform: uppercase; line-height: 1; }
+  .p2head h1 span { color: var(--red); }
+  .p2head p { font-size: 7.8pt; color: var(--silver3); max-width: 3.3in; text-align: right; line-height: 1.4; }
+  .cols { display: grid; grid-template-columns: 4.02in 1fr; column-gap: 20px; margin-top: 10px; }
+  .sec { margin-bottom: 9px; }
+  .sec h3 { font-size: 7.4pt; letter-spacing: .2em; color: var(--red); font-weight: 800; padding-bottom: 4px; border-bottom: 1px solid rgba(161,165,179,.22); margin-bottom: 5px; display: flex; justify-content: space-between; }
+  .sec h3 .jp { color: var(--slate5); letter-spacing: .1em; font-size: 8pt; }
+  pre.cmd { background: var(--navy9); border-left: 2px solid var(--red); padding: 6px 9px; font-size: 6.2pt; line-height: 1.52; color: #fff; white-space: pre; overflow: hidden; }
+  pre.cmd em { color: var(--slate3); font-style: normal; }
+  .sec p { font-size: 7.2pt; color: var(--silver3); margin-top: 5px; line-height: 1.4; }
+  .sec p b, .sec li b { color: #fff; font-weight: 600; }
+  .sec p code, .sec li code, td code { font-size: 6.4pt; color: var(--silver2); background: var(--navy9); padding: 0 3px; }
+  table { width: 100%; border-collapse: collapse; font-size: 7pt; }
+  td { padding: 2.6px 0; border-bottom: 1px solid rgba(161,165,179,.12); vertical-align: top; color: var(--silver3); line-height: 1.36; }
+  tr:last-child td { border-bottom: 0; }
+  td:first-child { color: #fff; font-weight: 600; width: .86in; padding-right: 8px; }
+  td.wide { width: 1.22in; }
+  ol.code { list-style: none; counter-reset: c; }
+  ol.code li { counter-increment: c; position: relative; padding: 2.6px 0 2.6px 20px; font-size: 7.1pt; color: var(--silver3); border-bottom: 1px solid rgba(161,165,179,.12); line-height: 1.38; }
+  ol.code li:last-child { border-bottom: 0; }
+  ol.code li::before { content: counter(c, cjk-ideographic); font-family: 'Noto Serif JP', serif; font-weight: 900; position: absolute; left: 0; top: 1px; color: var(--red); font-size: 8.6pt; }
+  .warn { margin-top: 2px; border: 1px solid rgba(223,46,46,.55); padding: 6px 10px; font-size: 7pt; color: var(--silver2); line-height: 1.44; }
+  .warn b { color: #fff; }
+  .p2slash { position: absolute; right: 0; top: .8in; width: 3.5in; height: .28in; }
+</style>
+</head>
+<body>
+
+<!-- ============ PAGE 1 ============ -->
+<section class="page">
+  <div class="bar">
+    <div class="brand">{{LION}}<span>//GEMACH&nbsp;&nbsp;/&nbsp;&nbsp;DEGEN HARNESS</span></div>
+    <div>FIELD CHEAT SHEET&nbsp;&nbsp;·&nbsp;&nbsp;V1.1&nbsp;&nbsp;·&nbsp;&nbsp;01 / 02</div>
+  </div>
+
+  <div class="hero">
+    <div class="eyebrow">// HYPERLIQUID PERPS THROUGH GDEX, DRIVEN BY TALKING TO CLAUDE CODE</div>
+    <h1>Stalk to <span>kill.</span></h1>
+    <p class="sub"><b>Eight moves from an empty chart to a closed trade.</b> Say the line on the left to Claude, or type the command on the right. Moves one to five are read-only. Six, seven and eight move real money.</p>
+    <div class="lion">{{LION}}</div>
+    <div class="seal jp">一<br>撃<br>必<br>殺</div>
+    <div class="sealcap"><b>ICHIGEKI HISSATSU</b><br>ONE STRIKE, CERTAIN KILL</div>
+    <svg class="slash" viewBox="0 0 850 50" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0 44 L120 38 L420 22 L700 8 L850 0 L850 3 L705 15 L430 33 L130 45 L0 47 Z" fill="#DF2E2E"/>
+      <path d="M40 49 L300 38 L520 27 L522 29 L302 41 L40 50 Z" fill="#DF2E2E" opacity=".55"/>
+      <circle cx="742" cy="22" r="2.2" fill="#DF2E2E"/><circle cx="771" cy="16" r="1.3" fill="#DF2E2E"/><circle cx="716" cy="29" r="1" fill="#DF2E2E"/><circle cx="798" cy="19" r=".8" fill="#DF2E2E"/>
+    </svg>
+  </div>
+
+  <div class="moves">
+
+    <div class="move">
+      <div class="n jp">一</div>
+      <div><h2>Stalk</h2><p class="why">Find where the money is moving before you pick a name.</p><span class="safe">READ-ONLY</span></div>
+      <div><div class="lbl">SAY</div><p class="say">"show me the action"<br>"what's happening in semis"</p></div>
+      <div class="run"><div class="lbl">RUN</div><code>node sectors.js              <em># the whole board, by sector</em>
+node scan.js --top 12        <em># moving hardest against its normal</em>
+node mom.js --hunt --top 12  <em># cleanest legs, long and short</em></code>
+        <p class="read"><b>Read:</b> wide breadth is a theme, one name alone is a story. <b>heat</b> is the last hour against a normal hour.</p></div>
+    </div>
+
+    <div class="move">
+      <div class="n jp">二</div>
+      <div><h2>Mark</h2><p class="why">One target. Study how it moves and where the volume sits.</p><span class="safe">READ-ONLY</span></div>
+      <div><div class="lbl">SAY</div><p class="say">"scope HYPE"<br>"let me see the S&amp;P"<br>"is ETH chop or trending"</p></div>
+      <div class="run"><div class="lbl">RUN</div><code>node scope.js HYPE         <em># momentum, levels, tracker, charts</em>
+node scope.js xyz:SP500    <em># stocks, indices, oil: venue:TICKER</em></code>
+        <p class="read"><b>Read:</b> the momentum board across 5m to 4h, the 3-D terrain (ridges are walls, valleys are air pockets), and the tracker: chop, trend or turning.</p></div>
+    </div>
+
+    <div class="move">
+      <div class="n jp">三</div>
+      <div><h2>Measure</h2><p class="why">Find the zone that proves you wrong. The stop goes just past it.</p><span class="safe">READ-ONLY</span></div>
+      <div><div class="lbl">SAY</div><p class="say">"levels on HYPE"<br>"where does my stop go"</p></div>
+      <div class="run"><div class="lbl">RUN</div><code>node levels.js HYPE --budget 20   <em># most margin % you accept losing</em></code>
+        <p class="read"><b>Read:</b> each zone shows the stop behind it and what that costs in percent of margin at half and max leverage. <b>OVER</b> is past your budget. <b>LIQ</b> means liquidated before the stop can work.</p></div>
+    </div>
+
+    <div class="move">
+      <div class="n jp">四</div>
+      <div><h2>Rehearse</h2><p class="why">See the cut before you make it. Walk the swing you expect.</p><span class="safe">READ-ONLY</span></div>
+      <div><div class="lbl">SAY</div><p class="say">"preview a short, stop 63.08, target 61.40"<br>"what if it swings to 62.9, then 62.2, then 61.2"</p></div>
+      <div class="run"><div class="lbl">RUN</div><code>node preview.js --coin HYPE --side short --stop 63.08 \
+  --tp-px 61.40 --path 62.9,62.2,61.2 --png</code>
+        <p class="read"><b>Read:</b> entry, stop, target and liquidation on the chart, with dollars and percent of margin at every turn of your path. <b class="mono" style="font-size:6.4pt">--entry PX</b> previews a price not reached yet.</p></div>
+    </div>
+
+    <div class="move">
+      <div class="n jp">五</div>
+      <div><h2>Draw</h2><p class="why">Know what the strike costs before the blade leaves the sheath.</p><span class="safe">READ-ONLY</span></div>
+      <div><div class="lbl">SAY</div><p class="say">"plan it at half leverage"</p></div>
+      <div class="run"><div class="lbl">RUN</div><code>node degen.js <b>plan</b> --coin HYPE --side short --stop 63.08 \
+  --tp-px 61.40 --lev half</code>
+        <p class="read"><b>Read five things:</b> margin, leverage, dollars lost at the stop (and the share of your account), the fee in dollars, and every warning.</p></div>
+    </div>
+
+    <div class="move">
+      <div class="n jp">六</div>
+      <div><h2>Strike</h2><p class="why">One cut. The stop and the target go on with the entry.</p><span class="live">LIVE MONEY</span></div>
+      <div><div class="lbl">SAY</div><p class="say">"short HYPE, stop 63.08, target 61.40, half leverage"<br>"limit short at 62.70"</p></div>
+      <div class="run"><div class="lbl">RUN</div><code>node degen.js <b>fire</b> <em>...same flags as plan...</em>
+  --limit 62.70      <em># rest the entry instead of market</em>
+  --margin-pct 20    <em># your size. Default: 80% of the account</em></code>
+        <p class="read"><b>Know:</b> a long limit sits below the price, a short limit above it. <b>Say your size</b> if 80% is not your style.</p></div>
+    </div>
+
+    <div class="move">
+      <div class="n jp">七</div>
+      <div><h2>Hold</h2><p class="why">Guard it. Move the stop up behind the trade, never off it.</p><span class="live">LIVE MONEY</span></div>
+      <div><div class="lbl">SAY</div><p class="say">"what am I up"<i>·</i>"watch it"<br>"stop to breakeven"<i>·</i>"lock in 30%"<br>"extend the target to 150%"</p></div>
+      <div class="run"><div class="lbl">RUN</div><code>node pos.js --watch 10                  <em># P&amp;L, stop, target</em>
+node degen.js sl --coin HYPE --be       <em># or --lock 30 | --to PX</em>
+node degen.js tp --coin HYPE --pct 150  <em># or --to PX</em>
+node degen.js move --coin HYPE --lock 30 --tp-pct 200</code></div>
+    </div>
+
+    <div class="move">
+      <div class="n jp">八</div>
+      <div><h2>Kill</h2><p class="why">Finish it clean. Then count it honestly.</p><span class="live">LIVE MONEY</span></div>
+      <div><div class="lbl">SAY</div><p class="say">"close it"<i>·</i>"flatten everything"<br>"how am I doing this week"</p></div>
+      <div class="run"><div class="lbl">RUN</div><code>node degen.js flat --coin HYPE   <em># no --coin closes everything</em>
+node stats.js --days 7           <em># your scorecard</em></code>
+        <p class="read"><b>Read:</b> result is closed P&amp;L minus fees. Your win rate sits next to the break-even rate for your own average win and loss.</p></div>
+    </div>
+
+  </div>
+
+  <div class="foot">
+    <div><b>Real money, high leverage.</b> Most leveraged traders lose. The tools measure; they do not predict. Not financial advice.</div>
+    <div class="mono">github.com/GemachDAO/degen-harness</div>
+  </div>
+</section>
+
+<!-- ============ PAGE 2 ============ -->
+<section class="page">
+  <div class="bar">
+    <div class="brand">{{LION}}<span>//GEMACH&nbsp;&nbsp;/&nbsp;&nbsp;DEGEN HARNESS</span></div>
+    <div>FIELD CHEAT SHEET&nbsp;&nbsp;·&nbsp;&nbsp;V1.1&nbsp;&nbsp;·&nbsp;&nbsp;02 / 02</div>
+  </div>
+  <svg class="p2slash" viewBox="0 0 340 34" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0 30 L150 17 L340 0 L340 3 L152 24 L0 32 Z" fill="#DF2E2E"/>
+  </svg>
+
+  <div class="p2head">
+    <h1>The blade &amp; the <span>code.</span></h1>
+  </div>
+
+  <div class="cols">
+    <div>
+      <div class="sec">
+        <h3><span>// 00&nbsp;&nbsp;SHARPEN THE BLADE</span><span class="jp">研</span></h3>
+<pre class="cmd mono">git clone https://github.com/GemachDAO/degen-harness.git
+cd degen-harness &amp;&amp; npm install
+node setup.js            <em># makes your wallet, shows deposit address</em>
+npm run charts           <em># optional: chart images (150 MB)</em>
+node setup.js claude     <em># teaches Claude the commands</em>
+node setup.js check      <em># am I set up, where is my money</em></pre>
+        <p><b>Fund it:</b> send <b>USDC on Arbitrum One</b> (at least $11) plus about $1 of ETH on Arbitrum for gas to the deposit address. Then <code>node setup.js deposit --amount 50</code> (about 10 minutes). Run <code>node setup.js enable</code> once to unlock stocks, indices and commodities.</p>
+        <p><b>Back up <code>~/.degen/wallet.json</code>.</b> It is the only copy of your key.</p>
+      </div>
+
+      <div class="sec">
+        <h3><span>// THE BLADE: EVERY ORDER COMMAND</span><span class="jp">刀</span></h3>
+<pre class="cmd mono"><em># stop and target as prices (from your zones)</em>
+degen.js plan  --coin X --side long|short --stop PX --tp-px PX \
+               --lev half|max|N
+<em># or as percent of margin, with dollars of margin</em>
+degen.js plan  --coin X --side long|short --sl 20 --tp 60 \
+               --margin 40 --lev N
+
+degen.js fire  <em>...same flags...</em>          <em># market entry</em>
+degen.js fire  <em>...</em> --limit PX            <em># resting entry</em>
+degen.js fire  <em>...</em> --margin-pct 20       <em># share of account</em>
+degen.js fire  <em>...</em> --margin 40           <em># dollars of margin</em>
+
+degen.js sl    --coin X --be | --lock 30 | --pct 10 | --to PX
+degen.js tp    --coin X --pct 150 | --to PX | --off
+degen.js move  --coin X --lock 30 --tp-pct 200   <em># both together</em>
+degen.js entry --coin X --to PX                  <em># move a resting limit</em>
+degen.js cancel --coin X                         <em># resting entries only</em>
+degen.js flat  [--coin X]                        <em># close</em>
+degen.js orders | status</pre>
+        <p>Prefix each with <code>node</code>. Add <code>--dry</code> to any adjust to see it without sending. Markets: <code>BTC</code>, <code>ETH</code>, <code>SOL</code> on the main venue; <code>xyz:NVDA</code>, <code>xyz:SP500</code>, <code>xyz:SILVER</code> on builder venues (lowercase prefix).</p>
+      </div>
+
+      <div class="sec" style="margin-bottom:0">
+        <h3><span>// COST OF THE CUT</span><span class="jp">代</span></h3>
+        <table>
+          <tr><td class="wide">Main markets</td><td>0.0932% of position per side (0.05% GDEX + 0.0432% HyperLiquid). Round trip 0.186%.</td></tr>
+          <tr><td class="wide">Stock, index, commodity</td><td>0.0586% per side (0.05% GDEX + 0.0086% HyperLiquid). Round trip 0.117%.</td></tr>
+          <tr><td class="wide">Leverage multiplies it</td><td>A round trip at 20x on a main market is about 3.7% of your margin.</td></tr>
+          <tr><td class="wide">At the default 80% size</td><td>A stop that costs 20% of margin loses about 16% of the account, plus fees.</td></tr>
+          <tr><td class="wide">Tight stops</td><td><code>plan</code> warns when fees pass a quarter of the risk: a stop nearer than about 0.75% of price (0.47% on <code>xyz:</code>).</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div>
+      <div class="sec">
+        <h3><span>// READ THE GROUND</span><span class="jp">読</span></h3>
+        <table>
+          <tr><td>push</td><td>Net move of the last 8 candles, counted in normal-size candles. Plus is up.</td></tr>
+          <tr><td>clean</td><td>Net move over distance travelled. 100% is a straight line, 0% is chop.</td></tr>
+          <tr><td>expand · vol</td><td>Range and volume of the last 3 candles against the 20 before the leg.</td></tr>
+          <tr><td>dip</td><td>The worst move against the leg while it ran: the stop you needed to stay in.</td></tr>
+          <tr><td>heat</td><td>The last hour's range as a multiple of that market's normal hour.</td></tr>
+          <tr><td>zone · score</td><td>A cluster of candle tops and bottoms from 5m to 1d. Daily hits and recent hits score most.</td></tr>
+          <tr><td>walls · air</td><td>On the 3-D terrain: ridges are where volume traded, valleys are where price moves fast.</td></tr>
+          <tr><td>lock · surprise</td><td>How sure the tracker is of chop, trend or turn, and how far the last candle landed from where it expected.</td></tr>
+          <tr><td>funding/yr</td><td>What longs pay shorts per year. Negative: shorts pay longs.</td></tr>
+          <tr><td>cross · isolated</td><td>Main markets are backed by the whole account. Any <code>venue:</code> market has its own margin and its own liquidation price.</td></tr>
+        </table>
+      </div>
+
+      <div class="sec">
+        <h3><span>// THE SEVEN PRECEPTS</span><span class="jp">七則</span></h3>
+        <ol class="code">
+          <li><b>The zone sets the stop.</b> Put it past the level that proves you wrong, wide enough to survive the swing. Never shrink it to hit a round percent.</li>
+          <li><b>Plan before every strike.</b> Margin, leverage, dollars at the stop, fee, warnings. Then fire.</li>
+          <li><b>Never remove a stop.</b> Move it behind the trade. The harness refuses <code>sl --off</code>.</li>
+          <li><b>Mind the liquidation.</b> A stop further than 70% of the way to liquidation is refused. Lower the leverage or tighten the stop.</li>
+          <li><b>Your read decides.</b> The tools measure the move. No replay has found a rule with a proven edge after fees.</li>
+          <li><b>Guard the key.</b> Never paste, print or send the wallet file or <code>.session.json</code>. Nobody needs them to help you.</li>
+          <li><b>After an error, check first.</b> A money move can go through after it reports an error. Run <code>setup.js check</code> before any retry.</li>
+        </ol>
+      </div>
+
+      <div class="sec" style="margin-bottom:0">
+        <h3><span>// WHEN THE BLADE STICKS</span><span class="jp">障</span></h3>
+        <table>
+          <tr><td class="wide">HyperLiquid did not answer</td><td>The public API limits bursts. Wait 10 seconds and run it again. Do not loop.</td></tr>
+          <tr><td class="wide">Insufficient margin on <code>xyz:</code></td><td><code>node setup.js enable</code>, once per new account.</td></tr>
+          <tr><td class="wide">Playwright not found</td><td><code>npm run charts</code>, or add <code>--no-png</code> for text only.</td></tr>
+          <tr><td class="wide">Claude does not know the commands</td><td>Start <code>claude</code> inside the repo, or run <code>node setup.js claude</code>.</td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="warn" style="margin-top:12px"><b>This trades real money at high leverage, and the default size is 80% of your account per trade.</b> Most leveraged traders lose money. Nothing here is a signal that has been shown to make money. Start small and set your own size. Not financial advice. Check that leveraged derivatives are legal where you live.</div>
+
+  <div class="foot">
+    <div><b>Help:</b> github.com/GemachDAO/degen-harness/issues, with the command you ran and its output. Never your key.</div>
+    <div class="mono">gdex.pro&nbsp;&nbsp;·&nbsp;&nbsp;gemach.io</div>
+  </div>
+</section>
+
+</body>
+</html>

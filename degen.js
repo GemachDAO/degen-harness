@@ -219,7 +219,7 @@ async function plan(args) {
   const limit = args.limit != null ? roundSig(Number(args.limit)) : joinBook ? roundSig(joinPx) : null;
   if (limit != null && !(limit > 0)) die('--limit needs a price');
   // a buy limit above the ask (or a sell limit below the bid) just fills now: that is a market order, say so
-  if (limit != null && (isLong ? limit >= m.ask : limit <= m.bid)) die(`limit ${limit} is through the market (bid ${m.bid} / ask ${m.ask}) - it would fill at once. Drop --limit to go in at market.`);
+  if (limit != null && !args.preview && (isLong ? limit >= m.ask : limit <= m.bid)) die(`limit ${limit} is through the market (bid ${m.bid} / ask ${m.ask}) - it would fill at once. Drop --limit to go in at market.`);
   const entry = limit != null ? limit : (isLong ? m.ask : m.bid);
   const levReq = args.lev === 'half' ? Math.max(1, Math.floor(m.maxLev / 2)) : (!args.lev || args.lev === 'max') ? m.maxLev : Math.min(m.maxLev, Number(args.lev));
   const dir = isLong ? 1 : -1;
@@ -456,4 +456,4 @@ async function main() {
   die('commands: status | plan | fire | flat | orders | cancel | entry | sl | tp | move | peak');
 }
 if (require.main === module) main().then((o) => { console.log(JSON.stringify(o, null, 1)); process.exit(0); }).catch((e) => die(String(e.stack || e)));
-else module.exports = { signed, signedCall, loadWallet, hl };
+else module.exports = { signed, signedCall, loadWallet, hl, plan, account, readAddress, market };

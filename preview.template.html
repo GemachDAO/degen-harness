@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>trade preview</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+  body{margin:0;background:#060A17;color:#D5D9E1;font:14px/1.4 'Inter',-apple-system,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+  .hdr{display:flex;justify-content:space-between;align-items:center;padding:12px 22px 10px;border-bottom:1px solid rgba(161,165,179,.18);color:#81899F;font-size:12px;letter-spacing:.14em;font-weight:500}
+  .brand{display:flex;align-items:center;gap:10px;color:#fff;font-weight:800;letter-spacing:.06em;font-size:15px}
+  .brand svg{height:30px;width:auto;color:#fff}
+  .top{display:flex;align-items:center;gap:14px;padding:12px 22px 8px;flex-wrap:wrap}
+  .coin{font-size:26px;font-weight:800;color:#fff;letter-spacing:-.01em}
+  .call{font-size:17px;font-weight:800;padding:4px 13px;border-radius:2px;letter-spacing:.04em}
+  .LONG{background:#49B875;color:#060A17}.SHORT{background:#DF2E2E;color:#fff}
+  .chip{background:#0B1122;border:1px solid #192843;border-radius:2px;padding:4px 11px;font-size:13px;color:#81899F}
+  .chip b{color:#fff;font-weight:700}
+  .g{color:#49B875}.r{color:#F0494C}.y{color:#E8B84A}.d{color:#697083}
+  .wrap{padding:0 16px}
+  canvas{width:100%;height:540px;display:block;background:#0B1122;border:1px solid #192843;border-radius:2px}
+  .rows{display:flex;gap:10px;padding:8px 16px 0}
+  .card{flex:1;background:#0B1122;border:1px solid #192843;border-radius:2px;padding:7px 12px;font-size:13px}
+  .card h4{margin:0 0 3px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#697083;font-weight:500}
+  .card .big{font-size:17px;font-weight:800}
+  .foot{padding:7px 22px;color:#81899F;font-size:12.5px}
+  .foot .w{color:#E8B84A}
+</style></head><body>
+<div class="hdr"><span class="brand">/*LOGO*/<span>GEMACH</span></span><span>// GDEX PERPS / TRADE PREVIEW</span></div>
+<div class="top" id="top"></div>
+<div class="wrap"><canvas id="cv"></canvas></div>
+<div class="rows" id="rows"></div>
+<div class="foot" id="foot"></div>
+<script>
+const D = /*DATA*/null;
+const f = (v) => (v >= 1000 ? v.toFixed(0) : v >= 10 ? v.toFixed(2) : v >= 0.1 ? v.toFixed(4) : v.toPrecision(4));
+const usd = (v) => (v >= 0 ? '+$' : '-$') + Math.abs(v).toFixed(2);
+const pc = (v) => (v >= 0 ? '+' : '') + v.toFixed(0) + '%';
+const GREEN = '#49B875', RED = '#F0494C', BLUE = '#61B8FF', GOLD = '#E8B84A';
+document.getElementById('top').innerHTML = `<span class="coin">${D.coin}</span><span class="call ${D.side.toUpperCase()}">${D.side.toUpperCase()} ${D.lev}x</span>`
+  + `<span class="chip">margin <b>$${D.margin.toFixed(2)}</b>${D.marginPctOfAccount != null ? ` · ${D.marginPctOfAccount}% of account` : ''}</span>`
+  + `<span class="chip">position <b>$${D.notional.toFixed(2)}</b></span>`
+  + `<span class="chip">reward : risk <b>${D.rr.toFixed(2)}</b></span>`
+  + `<span class="chip">fees <b>$${D.feeEst.toFixed(2)}</b> round trip</span>`
+  + `<span class="chip">liquidation about <b>${f(D.liq.px)}</b> · ${(D.liq.movePct >= 0 ? '+' : '') + D.liq.movePct.toFixed(1)}%</span>`
+  + `<span class="chip">break-even win rate <b>${D.breakevenWinPct}%</b></span>`
+  + `<span class="d">${D.tf} candles · ${D.made}</span>`;
+
+const card = (title, col, l) => `<div class="card"><h4>${title}</h4><span class="big ${col}">${f(l.px)}</span> &nbsp;<span class="d">${(l.movePct >= 0 ? '+' : '') + l.movePct.toFixed(2)}% from entry</span><br><span class="${col}"><b>${usd(l.net)}</b> after fees</span> · ${pc(l.pctMargin)} of margin${l.pctAccount != null ? ` · ${pc(l.pctAccount)} of account` : ''}</div>`;
+let rows = card('If the target is hit', 'g', D.tp) + card('If the stop is hit', 'r', D.stop);
+for (const w of D.paths) { const o = w.outcome; const col = o.net >= 0 ? 'g' : 'r';
+  rows += `<div class="card"><h4>${w.kind === 'user' ? 'Your path' : w.kind === 'win' ? 'Example swing A' : 'Example swing B'}</h4><span class="big ${col}">${usd(o.net)}</span> &nbsp;<span class="d">${o.type === 'target' ? 'target hit' : o.type === 'stop' ? 'stopped out' : 'still open at ' + f(o.px)}</span><br>deepest against you <b class="${w.worst < 0 ? 'r' : 'd'}">${usd(w.worst)}</b> (${pc(w.worstPctMargin)} of margin) · at least ${w.hours}h</div>`; }
+document.getElementById('rows').innerHTML = rows;
+document.getElementById('foot').innerHTML = D.notes.map((n) => `<div class="w">! ${n}</div>`).join('')
+  + `<div>Shaded bands are support and resistance zones. Liquidation is approximate. The path is spread out so each turn can be read, not drawn to the candles' time scale; the hours shown are the soonest it could happen at the recent pace (${f(D.avgRange)} per ${D.tf} candle); real swings take longer. This shows what the trade pays at each price, not where price will go.</div>`;
+
+const cv = document.getElementById('cv'); const dpr = window.devicePixelRatio || 1; const W = cv.clientWidth, H = cv.clientHeight; cv.width = W * dpr; cv.height = H * dpr;
+const g = cv.getContext('2d'); g.scale(dpr, dpr); g.font = "12px Inter, sans-serif"; g.textBaseline = 'middle';
+const padR = 74, padT = 14, padB = 22; const c = D.candles.slice(-84); const n = c.length;
+const longest = Math.max(...D.paths.map((w) => w.candles), 1);
+const waitCandles = D.orderType === 'limit' ? Math.max(2, Math.round(Math.abs(D.entry - D.price) / D.avgRange)) : 0;
+const projN = 50; const squeeze = (projN * 0.74) / (longest + waitCandles); // the path is spread across the panel so every turn can be read; it is not on the candles' time scale
+const cw = (W - padR) / (n + projN); const xNow = n * cw; const xEntry = xNow + waitCandles * squeeze * cw + (waitCandles ? 0 : cw * 0.5);
+// vertical range: candles, entry, stop, target and every path point. Liquidation only when it is close enough not to flatten the chart.
+const pathPx = D.paths.flatMap((w) => w.pts.map((q) => q.px)); let hi = Math.max(D.stop.px, D.tp.px, D.entry, D.price, ...pathPx), lo = Math.min(D.stop.px, D.tp.px, D.entry, D.price, ...pathPx);
+const span0 = hi - lo; hi += span0 * 0.55; lo -= span0 * 0.55; // the trade fills the picture; older candles outside this window are cut off at the edge
+const recent = c.slice(-28); const rh = Math.max(...recent.map((x) => x.h)), rl = Math.min(...recent.map((x) => x.l)); if (rh - rl < span0 * 2.4) { hi = Math.max(hi, rh); lo = Math.min(lo, rl); }
+const liqOn = D.liq.px < hi && D.liq.px > lo;
+const m = (hi - lo) * 0.06; hi += m; lo -= m; const y = (p) => padT + (hi - p) / (hi - lo) * (H - padT - padB);
+
+// zones
+for (const z of D.zones) { if (z.hi < lo || z.lo > hi) continue; const y1 = y(z.hi), y2 = y(z.lo); g.fillStyle = z.bold ? 'rgba(97,184,255,.13)' : 'rgba(97,184,255,.06)'; g.fillRect(0, y1 - 1, W - padR, Math.max(2.5, y2 - y1 + 2)); }
+// grid
+g.strokeStyle = 'rgba(161,165,179,.08)'; g.fillStyle = '#4d566b'; g.lineWidth = 1;
+for (let k = 0; k <= 6; k += 1) { const p = lo + (hi - lo) * k / 6; g.beginPath(); g.moveTo(0, y(p)); g.lineTo(W - padR, y(p)); g.stroke(); }
+// reward and risk boxes, from the entry point onward
+const xr = W - padR; const box = (a, b, col) => { g.fillStyle = col; g.fillRect(xEntry, Math.min(y(a), y(b)), xr - xEntry, Math.abs(y(a) - y(b))); };
+box(D.entry, D.tp.px, 'rgba(73,184,117,.17)'); box(D.entry, D.stop.px, 'rgba(240,73,76,.17)');
+// "now" divider
+g.strokeStyle = 'rgba(161,165,179,.35)'; g.setLineDash([2, 4]); g.beginPath(); g.moveTo(xNow, padT); g.lineTo(xNow, H - padB); g.stroke(); g.setLineDash([]);
+g.fillStyle = '#81899F'; g.textAlign = 'right'; g.fillText('what happened', xNow - 8, H - 10); g.textAlign = 'left'; g.fillText('what the trade pays from here', xNow + 8, H - 10);
+// candles
+g.save(); g.beginPath(); g.rect(0, padT - 8, W - padR, H - padT - padB + 8); g.clip();
+c.forEach((x, k) => { const up = x.c >= x.o; const col = up ? '#49B875' : '#DF2E2E'; const cx = k * cw + cw / 2;
+  g.strokeStyle = col; g.beginPath(); g.moveTo(cx, y(x.h)); g.lineTo(cx, y(x.l)); g.stroke();
+  g.fillStyle = col; const yt = y(Math.max(x.o, x.c)); g.fillRect(k * cw + cw * .18, yt, cw * .64, Math.max(1.5, y(Math.min(x.o, x.c)) - yt)); });
+g.restore();
+// level lines with labels inside the projection, and price pills on the axis
+const pill = (p, bg, fg) => { g.fillStyle = bg; g.fillRect(xr + 2, y(p) - 9, padR - 4, 18); g.fillStyle = fg; g.textAlign = 'left'; g.font = "700 12px Inter, sans-serif"; g.fillText(f(p), xr + 7, y(p)); g.font = "12px Inter, sans-serif"; };
+const line = (p, col, dash, from = 0) => { g.strokeStyle = col; g.lineWidth = 1.4; g.setLineDash(dash); g.beginPath(); g.moveTo(from, y(p)); g.lineTo(xr, y(p)); g.stroke(); g.setLineDash([]); g.lineWidth = 1; };
+const label = (p, col, head, body, above) => { const yy = y(p) + (above ? -13 : 13); g.textAlign = 'right'; g.font = "800 13px Inter, sans-serif"; g.fillStyle = col; const wBody = g.measureText('  ' + body).width; g.font = "13px Inter, sans-serif";
+  g.fillStyle = '#D5D9E1'; g.fillText(body, xr - 8, yy); g.font = "800 13px Inter, sans-serif"; g.fillStyle = col; g.fillText(head, xr - 8 - wBody, yy); g.font = "12px Inter, sans-serif"; };
+const up = D.isLong; // for a long the target is above the entry
+line(D.tp.px, GREEN, [], xNow); line(D.stop.px, RED, [], xNow); line(D.entry, GOLD, [6, 4], D.orderType === 'limit' ? 0 : xNow);
+label(D.tp.px, GREEN, `TARGET ${f(D.tp.px)}`, `${usd(D.tp.net)} after fees · ${pc(D.tp.pctMargin)} of margin${D.tp.pctAccount != null ? ` · ${pc(D.tp.pctAccount)} of account` : ''}`, up);
+label(D.stop.px, RED, `STOP ${f(D.stop.px)}`, `${usd(D.stop.net)} after fees · ${pc(D.stop.pctMargin)} of margin${D.stop.pctAccount != null ? ` · ${pc(D.stop.pctAccount)} of account` : ''}`, !up);
+if (liqOn) { line(D.liq.px, '#C58BFF', [2, 3], xNow); label(D.liq.px, '#C58BFF', `LIQUIDATION ~${f(D.liq.px)}`, 'margin gone', !up); pill(D.liq.px, '#C58BFF', '#060A17'); }
+// price now
+g.strokeStyle = BLUE; g.setLineDash([3, 4]); g.beginPath(); g.moveTo(0, y(D.price)); g.lineTo(xNow, y(D.price)); g.stroke(); g.setLineDash([]);
+// paths
+const tagAt = (x, yy, text, col, place, solid) => { g.font = "700 12px Inter, sans-serif"; const w = g.measureText(text).width + 10; let tx = Math.min(Math.max(x - w / 2, xNow + 2), xr - w - 2); const ty = yy + (place < 0 ? -16 : 16);
+  g.fillStyle = solid ? col : 'rgba(6,10,23,.9)'; g.fillRect(tx, ty - 9, w, 18); g.strokeStyle = col; g.strokeRect(tx + .5, ty - 8.5, w - 1, 17); g.fillStyle = solid ? '#060A17' : col; g.textAlign = 'left'; g.fillText(text, tx + 5, ty); g.font = "12px Inter, sans-serif"; };
+if (waitCandles) { g.strokeStyle = '#81899F'; g.setLineDash([3, 4]); g.lineWidth = 1.5; g.beginPath(); g.moveTo(xNow - cw / 2, y(D.price)); g.lineTo(xEntry, y(D.entry)); g.stroke(); g.setLineDash([]); g.lineWidth = 1; }
+for (const w of D.paths) { const user = w.kind === 'user'; const col = user ? '#FFFFFF' : w.kind === 'win' ? '#7CF0AE' : '#FF8A8C';
+  let x = xEntry; const pts = [[x, y(D.entry)]]; for (const pt of w.pts) { x += pt.candles * squeeze * cw; pts.push([Math.min(x, xr - 6), y(pt.px)]); }
+  g.strokeStyle = col; g.lineWidth = user ? 2.4 : 1.8; g.setLineDash(user ? [] : [7, 5]); g.lineJoin = 'round'; g.beginPath(); pts.forEach((q, k) => (k ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]))); g.stroke(); g.setLineDash([]); g.lineWidth = 1;
+  w.pts.forEach((pt, k) => { const q = pts[k + 1]; g.fillStyle = col; g.beginPath(); g.arc(q[0], q[1], user ? 4.5 : 3.5, 0, 7); g.fill();
+    const prevY = pts[k][1]; const place = q[1] < prevY ? -1 : 1; // put the tag on the outside of the turn
+    if (pt.hit) tagAt(q[0], q[1], (pt.hit === 'target' ? 'TARGET HIT ' : 'STOPPED ') + usd(w.outcome.net), pt.hit === 'target' ? GREEN : RED, pt.hit === 'target' ? (up ? 1 : -1) : (up ? -1 : 1), true);
+    else if (user || k === 0) tagAt(q[0], q[1], `${f(pt.px)}  ${usd(pt.pnl)} (${pc(pt.pctMargin)})`, pt.pnl >= 0 ? GREEN : RED, place); });
+}
+// entry marker
+g.fillStyle = GOLD; g.beginPath(); g.arc(xEntry, y(D.entry), 5.5, 0, 7); g.fill(); g.strokeStyle = '#060A17'; g.lineWidth = 2; g.stroke(); g.lineWidth = 1;
+g.font = "800 13px Inter, sans-serif"; g.fillStyle = GOLD; g.textAlign = 'left'; g.fillText(`ENTRY ${f(D.entry)}${D.orderType === 'limit' ? ' (your price)' : ' (market)'}`, 10, y(D.entry) - 11); g.font = "12px Inter, sans-serif";
+// axis pills (drawn last so they sit on top)
+pill(D.tp.px, GREEN, '#060A17'); pill(D.stop.px, '#DF2E2E', '#fff'); pill(D.entry, GOLD, '#060A17');
+if (Math.abs(y(D.price) - y(D.entry)) > 20) pill(D.price, BLUE, '#060A17');
+</script></body></html>

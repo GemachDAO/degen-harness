@@ -153,3 +153,23 @@ A one-line account summary for the Claude Code status line. See [CLAUDE-CODE.md]
 
 HyperLiquid's public API answers nothing when it gets a burst of requests. The tools retry for a few seconds. If one still gives
 up it says so in one line; wait about 10 seconds and run it again.
+
+## preview.js — see the trade before you send it
+
+![Trade preview](img/preview.png)
+
+Draws the trade on the chart: entry, stop, target and liquidation, a green box for what it pays and a red box for what it costs,
+with dollars, percent of margin and percent of account at each level. Read-only; nothing is ever placed from here.
+
+```
+node preview.js --coin HYPE --side short --stop 63.08 --tp-px 61.40 --lev 10 --png
+node preview.js --coin HYPE --side short --entry 62.70 --stop 63.08 --tp-px 61.40 --path 62.9,62.2,62.6,61.2 --png
+```
+
+- It takes the same trade flags as `degen.js plan`, so the size, fees and outcomes are the ones `fire` would use.
+- `--entry PX` previews a price you have not reached yet ("what if I get in at 62.70"). To place that order, use `--limit PX` with `fire`.
+- `--path a,b,c` is the list of prices you think it swings through after entry. The preview walks them in order, shows the profit or
+  loss at every turn, and ends where the stop or the target is touched first. Without `--path` it draws two example swings.
+- The hours shown are the soonest the path could happen at the recent pace. It shows what the trade pays, not where price will go.
+
+Writes `out/<coin>-preview.html`, and `out/<coin>-preview.png` with `--png`.

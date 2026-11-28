@@ -142,6 +142,17 @@ run the read-only tools without asking each time. More in [docs/CLAUDE-CODE.md](
 Every tool takes `--no-color`, and most take `--json`. Stock and other builder-venue markets are written `venue:TICKER`, for example
 `xyz:NVDA`, `xyz:SP500`, `xyz:SILVER`. Full reference: [docs/TOOLS.md](docs/TOOLS.md).
 
+### Preview: see the trade before you send it
+
+```bash
+node preview.js --coin HYPE --side short --entry 62.70 --stop 63.08 --tp-px 61.40 --lev 10 --path 62.9,62.2,62.6,61.2 --png
+```
+
+<p align="center"><img src="docs/img/preview.png" alt="Trade preview: entry, stop and target drawn on the chart with the profit and loss at each level and a picked swing path" width="900"></p>
+
+Entry, stop, target and liquidation drawn on the chart, with what each level pays in dollars and percent of margin. `--path` walks
+the prices you think it swings through and shows where you stand at every turn. Nothing is sent from here.
+
 ### Sectors: the whole board
 
 ```bash

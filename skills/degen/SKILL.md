@@ -34,6 +34,7 @@ Tell the user to back up the key file (`~/.degen/wallet.json`). Never open, prin
 |---|---|
 | "show me the action", "what's moving" | `sectors.js`, `scan.js --top 12`, `mom.js --hunt --top 12`, `pos.js` |
 | "show me X", "scope X", "let me see X" | `scope.js X` — then show the three PNGs and the interactive 3-D HTML. Always both the momentum chart and the 3-D terrain. |
+| "show me the trade", "what would that look like", "preview it", "what if it swings to A then B" | `preview.js --coin X --side long\|short --stop PX --tp-px PX [--entry PX] [--lev N] [--path a,b,c] --png` — then show the PNG. Same trade flags as `plan`; `--path` is the prices the user thinks it swings through. Nothing is sent. |
 | "levels on X", "where does my stop go" | `levels.js X [--budget PCT]` |
 | "3D on X" | `vol3d.js X` then `shot.js out/X-3d.html`, show PNG + HTML |
 | "track X", "is it chop or trending" | `track.js X [--tf 5m] [--png]` |

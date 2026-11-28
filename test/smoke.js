@@ -52,4 +52,14 @@ for (const f of ['README.md', ...fs.readdirSync(path.join(root, 'docs')).filter(
   }
 }
 ok('doc links and images exist');
+// 7. trade preview: a path ends at the first touch of the stop or the target, and later points are ignored
+{
+  const { walk } = require(path.join(root, 'preview.js'));
+  const p = { isLong: false, entry: 100, stop: 102, tp: 95, size: 10, margin: 100, feeEst: 1, netIfTarget: 49, netIfStopped: -21 };
+  const a = walk(p, [101, 97, 94, 99], 500); assert.strictEqual(a.outcome.type, 'target'); assert.strictEqual(a.pts.length, 3); assert.strictEqual(a.pts[2].px, 95); assert.strictEqual(a.skipped, 1);
+  assert.strictEqual(a.pts[0].pnl, -10); assert.strictEqual(a.worst, -10); assert.strictEqual(a.outcome.net, 49);
+  const b = walk(p, [99, 103], 500); assert.strictEqual(b.outcome.type, 'stop'); assert.strictEqual(b.pts[1].px, 102); assert.strictEqual(b.outcome.net, -21);
+  const c = walk({ ...p, isLong: true, stop: 98, tp: 105 }, [101, 99], null); assert.strictEqual(c.outcome.type, 'open'); assert.strictEqual(c.outcome.net, -11); assert.strictEqual(c.pts[0].pctAccount, null);
+  ok('trade preview path maths');
+}
 console.log(`\n${n} checks passed`);

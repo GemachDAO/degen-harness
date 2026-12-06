@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>trade review</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+  body{margin:0;background:#060A17;color:#D5D9E1;font:14px/1.4 'Inter',-apple-system,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+  .hdr{display:flex;justify-content:space-between;align-items:center;padding:12px 22px 10px;border-bottom:1px solid rgba(161,165,179,.18);color:#81899F;font-size:12px;letter-spacing:.14em;font-weight:500}
+  .brand{display:flex;align-items:center;gap:10px;color:#fff;font-weight:800;letter-spacing:.06em;font-size:15px}
+  .brand svg{height:30px;width:auto;color:#fff}
+  .top{display:flex;align-items:center;gap:12px;padding:10px 22px 8px;flex-wrap:wrap}
+  .coin{font-size:26px;font-weight:800;color:#fff;letter-spacing:-.01em}
+  .call{font-size:17px;font-weight:800;padding:4px 13px;border-radius:2px;letter-spacing:.04em}
+  .LONG{background:#49B875;color:#060A17}.SHORT{background:#DF2E2E;color:#fff}
+  .res{font-size:17px;font-weight:800;padding:3px 12px;border-radius:2px;border:1.5px solid}
+  .chip{background:#0B1122;border:1px solid #192843;border-radius:2px;padding:4px 11px;font-size:13px;color:#81899F}
+  .chip b{color:#fff;font-weight:700}
+  .g{color:#49B875}.r{color:#F0494C}.y{color:#E8B84A}.d{color:#697083}.b{color:#61B8FF}
+  .wrap{padding:0 16px}
+  canvas{width:100%;height:500px;display:block;background:#0B1122;border:1px solid #192843;border-radius:2px}
+  .marks{display:grid;grid-template-columns:1fr 1fr;gap:3px 22px;padding:8px 20px 0;font-size:13px}
+  .marks div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .marks.many{font-size:12px;gap:1px 22px}
+  .num{display:inline-block;width:18px;height:18px;line-height:18px;border-radius:50%;text-align:center;font-weight:800;font-size:11px;color:#060A17;margin-right:6px}
+  .marks b{color:#fff;font-weight:700}
+  .rows{display:flex;gap:10px;padding:8px 16px 0}
+  .card{flex:1;background:#0B1122;border:1px solid #192843;border-radius:2px;padding:7px 12px;font-size:13px}
+  .card h4{margin:0 0 3px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#697083;font-weight:500}
+  .card .big{font-size:17px;font-weight:800}
+  .foot{padding:7px 22px;color:#81899F;font-size:12.5px}
+  .foot b{color:#D5D9E1;font-weight:500}
+</style></head><body>
+<div class="hdr"><span class="brand">/*LOGO*/<span>GEMACH</span></span><span>// GDEX PERPS / TRADE REVIEW</span></div>
+<div class="top" id="top"></div>
+<div class="wrap"><canvas id="cv"></canvas></div>
+<div class="marks" id="marks"></div>
+<div class="rows" id="rows"></div>
+<div class="foot" id="foot"></div>
+<script>
+const D = /*DATA*/null;
+const f = (v) => (v >= 1000 ? v.toFixed(v >= 10000 ? 0 : 1) : v >= 10 ? v.toFixed(2) : v >= 0.1 ? v.toFixed(4) : v.toPrecision(4));
+const usd = (v) => (v >= 0 ? '+$' : '-$') + Math.abs(v).toFixed(2);
+const pc = (v) => { const s = v.toFixed(Math.abs(v) < 0.05 ? 2 : Math.abs(v) < 10 ? 1 : 0); return (Number(s) > 0 ? '+' : '') + (Number(s) === 0 ? '0' : s) + '%'; };
+const esc = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+const GREEN = '#49B875', RED = '#F0494C', BLUE = '#61B8FF', GOLD = '#E8B84A', GREY = '#C9CEDA';
+const win = D.net >= 0; const resCol = win ? GREEN : RED; const rc = win ? 'g' : 'r';
+const markCol = (m) => (m.kind === 'entry' ? GOLD : m.kind === 'exit' ? resCol : m.kind === 'note' ? BLUE : GREY);
+const day = new Date(D.t0).toISOString().slice(0, 10);
+document.getElementById('top').innerHTML = `<span class="coin">${esc(D.coin)}</span><span class="call ${D.side.toUpperCase()}">${D.side.toUpperCase()}${D.lev ? ' ' + D.lev + 'x' : ''}</span>`
+  + `<span class="res ${rc}">${D.endWord} ${usd(D.net)}</span>`
+  + `<span class="chip">in <b>${f(D.entry)}</b> → out <b>${f(D.exit)}</b> · ${pc((D.exit / D.entry - 1) * 100)}</span>`
+  + `<span class="chip">held <b>${D.held}</b></span>`
+  + (D.margin ? `<span class="chip">margin <b>$${D.margin.toFixed(2)}</b> · position $${D.notional.toFixed(2)}</span>` : `<span class="chip">position <b>$${D.notional.toFixed(2)}</b></span>`)
+  + `<span class="chip">fees <b>$${D.fees.toFixed(2)}</b></span>`
+  + (D.equityBefore ? `<span class="chip">account <b>$${D.equityBefore.toFixed(2)}</b> → <b>$${D.equityAfter.toFixed(2)}</b></span>` : '')
+  + `<span class="d">${day} · ${D.tf} candles · UTC</span>`;
+
+const mk = document.getElementById('marks'); if (D.marks.length > 8) mk.className = 'marks many';
+mk.innerHTML = D.marks.map((m) => `<div><span class="num" style="background:${markCol(m)}">${m.n}</span><span class="d">${m.at}</span> &nbsp;<b>${esc(m.head)}</b> <span class="d">· ${esc(m.text)}</span></div>`).join('');
+
+const ofM = (x) => (x.pctMargin != null ? ` · ${pc(x.pctMargin)} of margin` : '');
+let rows = `<div class="card"><h4>Result</h4><span class="big ${rc}">${usd(D.net)}</span> &nbsp;<span class="d">after fees</span><br>${usd(D.gross)} on price · $${D.fees.toFixed(2)} fees${D.pctMargin != null ? ` · ${pc(D.pctMargin)} of margin` : ''}${D.pctAccount != null ? ` · ${pc(D.pctAccount)} of account` : ''}</div>`;
+if (D.best) rows += `<div class="card"><h4>Best point while open</h4><span class="big ${D.best.pnl >= 0 ? 'g' : 'r'}">${usd(D.best.pnl)}</span> &nbsp;<span class="d">about ${f(D.best.px)} at ${D.best.at}</span><br>${pc(D.best.movePct)} from entry${ofM(D.best)}</div>`;
+if (D.worst) rows += `<div class="card"><h4>Worst point while open</h4><span class="big ${D.worst.pnl >= 0 ? 'g' : 'r'}">${usd(D.worst.pnl)}</span> &nbsp;<span class="d">about ${f(D.worst.px)} at ${D.worst.at}</span><br>${pc(D.worst.movePct)} from entry${ofM(D.worst)}</div>`;
+if (D.after) { const a = D.after; const hit = D.kind !== 'target' && D.lastTp != null ? (a.targetAt ? 'target reached later' : 'target not reached') : D.kind !== 'stop' && D.lastStop != null ? (a.stopAt ? 'stop reached later' : 'stop not reached') : '';
+  rows += `<div class="card"><h4>The ${a.span} after the close</h4><span class="big">${f(Math.min(a.best.px, a.worst.px))} – ${f(Math.max(a.best.px, a.worst.px))}</span> &nbsp;<span class="d">last ${f(a.end.px)}</span><br>same position there: <b class="${a.end.pnl >= 0 ? 'g' : 'r'}">${usd(a.end.pnl)}</b>${hit ? ' · ' + hit : ''}</div>`; }
+document.getElementById('rows').innerHTML = rows;
+document.getElementById('foot').innerHTML = `<div><b>${D.said.map(esc).join(' ')}</b></div><div>Built from HyperLiquid fills and past orders. Best, worst and after-the-close prices are ${D.tf} candle highs and lows. This reports what happened, not what should have been done. Made ${D.made}.</div>`;
+
+const cv = document.getElementById('cv'); const dpr = window.devicePixelRatio || 1; const W = cv.clientWidth, H = cv.clientHeight; cv.width = W * dpr; cv.height = H * dpr;
+const g = cv.getContext('2d'); g.scale(dpr, dpr); g.font = "12px Inter, sans-serif"; g.textBaseline = 'middle';
+const padR = 78, padT = 16, padB = 24; const xr = W - padR; const c = D.candles;
+const x = (t) => (t - D.winA) / (D.winB - D.winA) * xr; const cw = D.tfMs / (D.winB - D.winA) * xr;
+let hi = Math.max(...c.map((q) => q.h), D.entry, D.exit), lo = Math.min(...c.map((q) => q.l), D.entry, D.exit); const span0 = hi - lo;
+// stops and targets widen the picture only when they are near it; a far-off level gets a pill at the edge instead
+for (const s of [...D.stop, ...D.target]) if (s.px < hi + span0 * 1.2 && s.px > lo - span0 * 1.2) { hi = Math.max(hi, s.px); lo = Math.min(lo, s.px); }
+const m = (hi - lo) * 0.07; hi += m; lo -= m; const y = (p) => padT + (hi - p) / (hi - lo) * (H - padT - padB); const on = (p) => p <= hi && p >= lo;
+const x0 = x(D.t0); const x1 = Math.max(x(D.t1), x0 + 3);
+
+// grid and time axis
+g.strokeStyle = 'rgba(161,165,179,.08)'; g.lineWidth = 1;
+for (let k = 0; k <= 6; k += 1) { const p = lo + (hi - lo) * k / 6; g.beginPath(); g.moveTo(0, y(p)); g.lineTo(xr, y(p)); g.stroke(); }
+const steps = [5, 15, 30, 60, 120, 240, 360, 720, 1440, 2880, 10080].map((v) => v * 60e3); const step = steps.find((s) => (D.winB - D.winA) / s <= 10) || steps[steps.length - 1];
+g.fillStyle = '#697083'; g.textAlign = 'center';
+for (let t = Math.ceil(D.winA / step) * step; t < D.winB; t += step) { const s = new Date(t).toISOString(); const midnight = s.slice(11, 16) === '00:00'; const xx = x(t); if (xx < 24 || xx > xr - 24) continue;
+  g.fillText(step >= 86400e3 || (midnight && D.multiDay) ? s.slice(5, 10) : s.slice(11, 16), xx, H - 11); g.beginPath(); g.moveTo(xx, H - padB); g.lineTo(xx, H - padB + 4); g.stroke(); }
+// the trade: shaded from entry to exit, in the colour of the result
+g.fillStyle = 'rgba(161,165,179,.05)'; g.fillRect(x0, padT - 8, x1 - x0, H - padT - padB + 8);
+g.fillStyle = win ? 'rgba(73,184,117,.20)' : 'rgba(240,73,76,.20)'; g.fillRect(x0, Math.min(y(D.entry), y(D.exit)), x1 - x0, Math.max(2, Math.abs(y(D.entry) - y(D.exit))));
+g.strokeStyle = 'rgba(161,165,179,.35)'; g.setLineDash([2, 4]); for (const xx of [x0, x1]) { g.beginPath(); g.moveTo(xx, padT - 8); g.lineTo(xx, H - padB); g.stroke(); } g.setLineDash([]);
+g.fillStyle = '#81899F'; g.textAlign = 'center'; if (x1 - x0 > 70) g.fillText('trade open', (x0 + x1) / 2, padT - 2);
+// candles
+g.save(); g.beginPath(); g.rect(0, padT - 8, xr, H - padT - padB + 8); g.clip();
+for (const q of c) { const up = q.c >= q.o; const col = up ? '#49B875' : '#DF2E2E'; const cx = x(q.t) + cw / 2; const dim = q.t + D.tfMs <= D.t0 || q.t > D.t1; g.globalAlpha = dim ? 0.62 : 1;
+  g.strokeStyle = col; g.beginPath(); g.moveTo(cx, y(q.h)); g.lineTo(cx, y(q.l)); g.stroke();
+  g.fillStyle = col; const yt = y(Math.max(q.o, q.c)); g.fillRect(x(q.t) + cw * .18, yt, Math.max(1, cw * .64), Math.max(1.5, y(Math.min(q.o, q.c)) - yt)); }
+g.globalAlpha = 1;
+// stop and target as they sat during the trade (a step for each move), then faint to the right edge
+const steps2 = (list, col) => { if (!list.length) return; g.strokeStyle = col; g.lineWidth = 1.8; g.beginPath(); let started = false;
+  for (const s of list) { const xa = Math.max(x(s.a), x0), xb = Math.max(x(s.b), xa + 1); if (!started) { g.moveTo(xa, y(s.px)); started = true; } else g.lineTo(xa, y(s.px)); g.lineTo(xb, y(s.px)); } g.stroke();
+  const last = list[list.length - 1]; g.globalAlpha = .45; g.lineWidth = 1.2; g.setLineDash([5, 5]); g.beginPath(); g.moveTo(Math.max(x(last.b), x0), y(last.px)); g.lineTo(xr, y(last.px)); g.stroke(); g.setLineDash([]); g.globalAlpha = 1; g.lineWidth = 1; };
+steps2(D.stop, RED); steps2(D.target, GREEN);
+g.strokeStyle = GOLD; g.lineWidth = 1.4; g.setLineDash([6, 4]); g.beginPath(); g.moveTo(x0, y(D.entry)); g.lineTo(x1, y(D.entry)); g.stroke(); g.globalAlpha = .4; g.beginPath(); g.moveTo(x1, y(D.entry)); g.lineTo(xr, y(D.entry)); g.stroke(); g.globalAlpha = 1; g.setLineDash([]); g.lineWidth = 1;
+g.restore();
+// numbered marks: a dot on the exact time and price, the number just off it
+const placed = []; const R = 10;
+for (const mkk of D.marks) { const px = x(mkk.t), py = y(Math.min(hi, Math.max(lo, mkk.px))); let bx = Math.min(Math.max(px, R + 2), xr - R - 2), by = py - 24; let dirn = by < padT + R ? 1 : -1; if (dirn > 0) by = py + 24;
+  for (let k = 0; k < 14 && placed.some((q) => Math.hypot(q[0] - bx, q[1] - by) < R * 2 + 3); k += 1) { by += dirn * (R * 2 + 3); if (by < padT + R || by > H - padB - R) { dirn = -dirn; by = py + dirn * 24; bx += R * 2 + 3; } }
+  placed.push([bx, by]); const col = markCol(mkk);
+  g.strokeStyle = col; g.lineWidth = 1.2; g.beginPath(); g.moveTo(px, py); g.lineTo(bx, by); g.stroke();
+  g.fillStyle = col; g.beginPath(); g.arc(px, py, 4, 0, 7); g.fill(); g.strokeStyle = '#060A17'; g.lineWidth = 1.5; g.stroke();
+  g.fillStyle = col; g.beginPath(); g.arc(bx, by, R, 0, 7); g.fill(); g.stroke(); g.lineWidth = 1;
+  g.fillStyle = '#060A17'; g.font = "800 12px Inter, sans-serif"; g.textAlign = 'center'; g.fillText(String(mkk.n), bx, by + .5); g.font = "12px Inter, sans-serif"; }
+// price pills on the axis, nudged apart; a level off the picture sits at the edge with an arrow
+const pills = [];
+const addPill = (name, p, bg, fg) => { if (p == null) return; const off = !on(p); pills.push({ name, p, bg, fg, off, yy: off ? (p > hi ? padT + 2 : H - padB - 2) : y(p) }); };
+addPill('TARGET', D.lastTp, GREEN, '#060A17'); addPill('STOP', D.lastStop, '#DF2E2E', '#fff'); addPill('IN', D.entry, GOLD, '#060A17'); addPill('OUT', D.exit, win ? '#7CF0AE' : '#FF8A8C', '#060A17');
+pills.sort((a, b) => a.yy - b.yy); for (let k = 1; k < pills.length; k += 1) if (pills[k].yy - pills[k - 1].yy < 31) pills[k].yy = pills[k - 1].yy + 31;
+const over = pills.length ? pills[pills.length - 1].yy + 15 - (H - 2) : 0; if (over > 0) for (const p of pills) p.yy -= over;
+for (const p of pills) { g.fillStyle = p.bg; g.fillRect(xr + 2, p.yy - 14, padR - 4, 29); g.fillStyle = p.fg; g.textAlign = 'left';
+  g.font = "800 9.5px Inter, sans-serif"; g.fillText(p.name + (p.off ? (p.p > hi ? ' ↑' : ' ↓') : ''), xr + 7, p.yy - 7); g.font = "700 12px Inter, sans-serif"; g.fillText(f(p.p), xr + 7, p.yy + 6); g.font = "12px Inter, sans-serif"; }
+</script></body></html>

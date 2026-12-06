@@ -39,26 +39,14 @@ function address() {
 function journal() {
   try { return fs.readFileSync(path.join(__dirname, 'journal.jsonl'), 'utf8').split('\n').filter(Boolean).map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter((j) => j && j.plan); } catch { return []; }
 }
-/** Group fills into round trips per market (flat -> flat). */
-function trips(fills) {
-  const open = new Map(); const out = [];
-  for (const f of [...fills].sort((a, b) => a.time - b.time)) {
-    const sz = Number(f.sz) * (f.side === 'B' ? 1 : -1); const start = Number(f.startPosition); const end = start + sz;
-    let t = open.get(f.coin);
-    if (!t) { t = { coin: f.coin, t0: f.time, side: sz > 0 ? 'long' : 'short', entryNotional: 0, entrySz: 0, pnl: 0, fees: 0, fills: 0, maxSz: 0 }; open.set(f.coin, t); }
-    if (Math.abs(end) > Math.abs(start)) { t.entryNotional += Number(f.px) * Math.abs(sz); t.entrySz += Math.abs(sz); }
-    t.pnl += Number(f.closedPnl || 0); t.fees += Number(f.fee || 0); t.fills += 1; t.maxSz = Math.max(t.maxSz, Math.abs(end), Math.abs(start)); t.t1 = f.time;
-    if (Math.abs(end) < 1e-12) { t.net = t.pnl - t.fees; t.notional = t.entryNotional; t.entry = t.entrySz ? t.entryNotional / t.entrySz : 0; out.push(t); open.delete(f.coin); }
-  }
-  return { closed: out, stillOpen: [...open.values()] };
-}
+const { trips } = require('./lib.js');
 async function main() {
   const user = address(); if (!user) { console.log('no address: set DEGEN_ADDRESS or config.json {"address": "0x..."}'); process.exit(1); }
   const days = Number(flag('days', 30)); const since = Date.now() - days * 86400e3;
   const fills = (await hl({ type: 'userFillsByTime', user, startTime: since })) || [];
   const { closed, stillOpen } = trips(fills); const J = journal();
   for (const t of closed) { // match the journal plan placed shortly before the first fill
-    const j = J.filter((x) => x.plan.coin === t.coin && new Date(x.t).getTime() <= t.t0 + 5000 && t.t0 - new Date(x.t).getTime() < 6 * 3600e3).pop();
+    const j = J.filter((x) => x.plan.coin === t.coin && new Date(x.t).getTime() <= t.t0 + 60e3 && t.t0 - new Date(x.t).getTime() < 6 * 3600e3).pop();
     if (j) { t.risk = j.plan.risk; t.R = j.plan.risk ? t.net / j.plan.risk : null; t.lev = j.plan.lev; t.thesis = j.thesis || ''; t.test = /live test/i.test(j.thesis || ''); }
   }
   const all = argv.includes('--all'); const used = closed.filter((t) => all || !t.test); const tests = closed.length - used.length;

@@ -153,6 +153,17 @@ node preview.js --coin HYPE --side short --entry 62.70 --stop 63.08 --tp-px 61.4
 Entry, stop, target and liquidation drawn on the chart, with what each level pays in dollars and percent of margin. `--path` walks
 the prices you think it swings through and shows where you stand at every turn. Nothing is sent from here.
 
+### Review: look back at a closed trade
+
+```bash
+node review.js --coin xyz:SP500 --note "14:30 thought about closing early, held" --png
+```
+
+<p align="center"><img src="docs/img/review.png" alt="Trade review: a closed trade with its entry, stop, target and exit on the chart, numbered notes, and what price did after the close" width="900"></p>
+
+A finished trade drawn from your fills: entry, where the stop and target sat, the close, and what price did afterwards. `--note`
+marks moments along the way. Ask Claude "review my last trade" or "show me what went wrong".
+
 ### Sectors: the whole board
 
 ```bash

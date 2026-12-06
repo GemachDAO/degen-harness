@@ -1,6 +1,6 @@
 ---
 name: degen
-description: Drive the Degen perp trading harness (HyperLiquid through GDEX) by talking. Use for "show me the action", "scope <market>", "levels on X", "3D on X", "what am I up", "long/short X", "limit at", "move my stop", "stop to breakeven", "extend the target", "close it", "how am I doing", "review my last trade", "what went wrong", "show me that trade", "set me up", "fund my account", sectors, momentum, tracker, or any perp trade on this account.
+description: Drive the Degen perp trading harness (HyperLiquid through GDEX) by talking. Use for "show me the action", "scope <market>", "levels on X", "3D on X", "what am I up", "long/short X", "limit at", "move my stop", "stop to breakeven", "extend the target", "close it", "how am I doing", "review my last trade", "what went wrong", "show me that trade", "my journal", "did I get stopped", "note that lesson", "set me up", "fund my account", sectors, momentum, tracker, or any perp trade on this account.
 ---
 
 # Degen harness
@@ -36,6 +36,8 @@ Tell the user to back up the key file (`~/.degen/wallet.json`). Never open, prin
 | "show me X", "scope X", "let me see X" | `scope.js X` — then show the three PNGs and the interactive 3-D HTML. Always both the momentum chart and the 3-D terrain. |
 | "show me the trade", "what would that look like", "preview it", "what if it swings to A then B" | `preview.js --coin X --side long\|short --stop PX --tp-px PX [--entry PX] [--lev N] [--path a,b,c] --png` — then show the PNG. Same trade flags as `plan`; `--path` is the prices the user thinks it swings through. Nothing is sent. |
 | "review my last trade", "show me that trade", "what went wrong", "where did I get stopped", "show me where you didn't listen" | `review.js [--coin X] [--n N] --png` — then show the PNG. A closed trade drawn from the fills: entry, where the stop and target sat, the close, and what price did afterwards. Mark each moment from the conversation that matters with `--note "HH:MM what was said or done"` (UTC, repeatable), for example when the user asked to flip or close and it was not done. `--list` shows the closed trades and their numbers. |
+| "show my journal", "did I get stopped", "what happened on my trades", "planned versus actual" | `journal.js [--days N] [--coin X]` — every finished trade next to its plan: how it ended, net after fees, how far the loss went past the planned loss (fees, slippage past the stop), R, the reason and the lesson. It writes any missing results first. |
+| "note that", "the lesson is ...", "my fault, the stop was too tight" | `journal.js note "the lesson, in the user's words" [--n N]` on the last closed trade. `journal.js thesis "..." [--n N]` adds the reason to a trade sent without one. |
 | "levels on X", "where does my stop go" | `levels.js X [--budget PCT]` |
 | "3D on X" | `vol3d.js X` then `shot.js out/X-3d.html`, show PNG + HTML |
 | "track X", "is it chop or trending" | `track.js X [--tf 5m] [--png]` |
@@ -71,7 +73,7 @@ degen.js orders | status | peak [--reset]
 ```
 
 Rules:
-1. Before any `fire`, run `plan` and state in one or two lines what will be spent: margin, leverage, dollars lost if the stop is hit (and what share of the account that is), the fee in dollars, and every warning. Then fire if the user has asked for the trade. A plain "long X" with the details given is the ask; do not make them repeat it.
+1. Every `fire` carries `--thesis "..."`: the user's reason for the trade, in their words, taken from the conversation (the zone, the read, what would prove it wrong). If they gave no reason, ask for one line before firing. If they say to just send it, send it with `--thesis "none given"`; never hold a trade back over it. Before any `fire`, run `plan` and state in one or two lines what will be spent: margin, leverage, dollars lost if the stop is hit (and what share of the account that is), the fee in dollars, and every warning. Then fire if the user has asked for the trade. A plain "long X" with the details given is the ask; do not make them repeat it.
 2. Adjusts (`sl`, `tp`, `move`, `entry`, `cancel`, `flat`) on the user's own position: run them straight away when asked, then report old -> new. Speed matters. Use `--dry` only when the user asks for a preview.
 3. After any live action show the result with `pos.js`. If a command reports `ok: false`, say so first and say what is still live.
 4. Never remove a stop (`sl --off` is refused without an override). Never touch positions the harness did not open unless told to.
@@ -79,6 +81,7 @@ Rules:
 6. In chat, terminal colours do not show: use 🟢 🔴 🟡 and plain tables. Lead with the call, then the numbers.
 7. The user's read decides the trade. The tools measure; they do not predict. Do not present any read-out as a signal that "works", and do not lecture about size once the numbers in rule 1 have been stated.
 8. Every chart comes from a harness tool (`scope.js`, `mom.js`, `vol3d.js`, `track.js`, `preview.js`, `review.js`), so it carries the Gemach header and the tool's own numbers. Never draw a chart yourself with hand-written HTML, SVG or a plotting library. If no tool draws what was asked, say so and show the closest one.
+9. The journal closes every trade. When `pos.js`, `fire` or `flat` prints `JOURNALED` (or a `journaled` field), a trade has just been written down: tell the user the result in one line with the planned loss next to the real one, then ask what the lesson is and save their answer with `journal.js note "..."`. If they volunteer a lesson or a reason at any time, save it without asking. Never write a lesson they did not say.
 
 ## Facts that change decisions
 

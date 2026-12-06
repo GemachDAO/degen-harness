@@ -100,4 +100,37 @@ ok('doc links and images exist');
   for (const f of ['review.template.html', 'preview.template.html', 'mom.template.html', 'track.template.html', 'vol3d.template.html']) { const h = fs.readFileSync(path.join(root, f), 'utf8'); assert.ok(h.includes('/*LOGO*/') && h.includes('GEMACH'), f + ' has lost the Gemach header'); }
   ok('trade review maths and branded templates');
 }
+// 9. journal: a finished trade is written next to its plan, with the loss past the plan split into fees and slippage
+{
+  const { trips, planFor, readJournal } = require(path.join(root, 'lib.js'));
+  const Jn = require(path.join(root, 'journal.js')); const R = require(path.join(root, 'review.js'));
+  const t0 = Date.UTC(2026, 11, 6, 12, 40); const t1 = t0 + 3 * 60e3;
+  const fills = [
+    { coin: 'ETH', px: '1450', sz: '3', side: 'A', time: t0, startPosition: '0', closedPnl: '0', fee: '3.4', oid: 1 },
+    { coin: 'ETH', px: '1452.7', sz: '3', side: 'B', time: t1, startPosition: '-3', closedPnl: '-8.1', fee: '3.4', oid: 3 },
+    { coin: 'SOL', px: '60', sz: '1', side: 'A', time: t1, startPosition: '2', closedPnl: '1', fee: '0.1', oid: 5 }, { coin: 'SOL', px: '61', sz: '1', side: 'A', time: t1 + 1, startPosition: '1', closedPnl: '2', fee: '0.1', oid: 6 },
+  ];
+  const { closed } = trips(fills, true); const t = closed.find((x) => x.coin === 'ETH'); assert.strictEqual(t.whole, true);
+  assert.strictEqual(closed.find((x) => x.coin === 'SOL').whole, false, 'a trade whose opening fill is outside the window is not whole');
+  const file = path.join(tmp, 'journal.jsonl'); const plan = { coin: 'ETH', side: 'short', orderType: 'limit', entry: 1450, stop: 1451.7, tp: 1439, lev: 25, risk: 5.1, reward: 33, rr: 6.47 };
+  fs.writeFileSync(file, [
+    { t: new Date(t0 - 3 * 86400e3).toISOString(), ok: true, action: 'fire-limit', plan: { ...plan, side: 'long' }, thesis: 'other side' },
+    { t: new Date(t0 - 2 * 86400e3).toISOString(), ok: true, action: 'fire-limit', plan, equity: 216.15, thesis: 'fading the 1450 zone' },
+    { t: new Date(t0 - 9 * 86400e3).toISOString(), ok: true, action: 'fire', plan: { ...plan, stop: 1 }, thesis: 'too old' },
+  ].map((x) => JSON.stringify(x)).join('\n') + '\nnot json\n');
+  const J = readJournal(file); assert.strictEqual(J.length, 3); const j = planFor(t, J); assert.strictEqual(j.thesis, 'fading the 1450 zone');
+  assert.strictEqual(planFor({ ...t, coin: 'BTC' }, J), null);
+  const ord = (oid, orderType, px, status, ts) => ({ order: { coin: 'ETH', oid, orderType, triggerPx: String(px), limitPx: String(px), timestamp: t0 - 60e3, isTrigger: true, reduceOnly: true, tif: null }, status, statusTimestamp: ts });
+  const orders = [ord(3, 'Stop Market', 1451.7, 'triggered', t1), ord(4, 'Take Profit Market', 1439, 'siblingFilledCanceled', t1)];
+  const prot = R.protection(orders, t); const r = Jn.resultFor(t, j, prot, R.exitKind(t, orders, prot), { best: { px: 1442.8, pnl: 21.6 }, worst: { px: 1452.7, pnl: -8.1 } }, t1 + 1000);
+  assert.strictEqual(r.action, 'result'); assert.strictEqual(r.id, 'ETH@' + t0); assert.strictEqual(r.how, 'stop'); assert.strictEqual(r.net, -14.9); assert.strictEqual(r.fees, 6.8);
+  assert.strictEqual(r.planned.risk, 5.1); assert.strictEqual(r.overPlan, 9.8); assert.strictEqual(r.stopSlip, 3); assert.strictEqual(r.R, -2.92); assert.strictEqual(r.margin, 174); assert.strictEqual(r.pctAccount, -6.89);
+  assert.strictEqual(r.finalStop, 1451.7); assert.strictEqual(r.stopMoves, 0); assert.strictEqual(r.entrySlip, 0); assert.strictEqual(r.thesis, 'fading the 1450 zone'); assert.strictEqual(r.plan, undefined, 'a result line must not look like an order to stats.js');
+  assert.match(Jn.line(r), /STOPPED -\$14\.90 after fees · planned loss \$5\.10, \$9\.80 more than planned \(\$6\.80 fees, \$3\.00 past the stop\)/);
+  const none = Jn.resultFor(t, null, { stop: [], target: [] }, 'closed', null); assert.strictEqual(none.planned, null); assert.strictEqual(none.R, null); assert.strictEqual(none.overPlan, null); assert.match(Jn.line(none), /no plan in the journal/);
+  const v = Jn.view([...J, r, { ...r, t: 'dup' }, { action: 'lesson', id: r.id, text: 'stop too tight' }, { action: 'lesson', id: 'gone@1', text: 'x' }, { action: 'thesis', id: r.id, text: 'better reason' }]);
+  assert.strictEqual(v.length, 1); assert.deepStrictEqual(v[0].lessons, ['stop too tight']); assert.strictEqual(v[0].thesis, 'better reason');
+  assert.deepStrictEqual(Jn.parse(['note', 'too', 'tight', '--n', '2', '--all']), { _: ['note', 'too', 'tight'], n: '2', all: true });
+  ok('journal: result against plan, lessons, plan matching');
+}
 console.log(`\n${n} checks passed`);

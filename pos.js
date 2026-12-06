@@ -124,7 +124,9 @@ async function main() {
   const wi = argv.indexOf('--watch');
   if (wi === -1) {
     const s = await snapshot(user);
-    console.log(JSON_OUT ? JSON.stringify(s, null, 1) : render(s));
+    // a stop or target that filled since the last look gets its result line in the journal
+    const J = require('./journal.js'); const fresh = (await J.sync({ user, hl })).map((r) => J.line(r)); if (fresh.length) s.journaled = fresh;
+    console.log(JSON_OUT ? JSON.stringify(s, null, 1) : render(s) + (fresh.length ? fresh.map((l) => `JOURNALED  ${l}\n`).join('') + '  The lesson, in one line: node journal.js note "..."\n\n' : ''));
     return;
   }
   const every = Math.max(3, Number(argv[wi + 1]) || 10) * 1000;

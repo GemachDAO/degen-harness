@@ -153,7 +153,7 @@ async function main() {
     if (candles.length && candles[0].t <= t.t0) break;
     candles = [];
   }
-  if (!candles.length) throw new Error(`no candles for ${t.coin} around ${new Date(t.t0).toISOString().slice(0, 16)}Z. HyperLiquid has no price history for that market and time, or it did not answer: try once more.`);
+  if (!candles.length) throw new Error(`no candles for ${t.coin} around ${new Date(t.t0).toISOString().slice(0, 16)}Z. HyperLiquid has no price history for that market and time.`);
   const m = measure(t, candles, tfMs, lastStop, lastTp, exit);
 
   const j = journalPlan(t); const lev = Number(args.lev) > 0 ? Number(args.lev) : j ? j.plan.lev : null;

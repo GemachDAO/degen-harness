@@ -148,12 +148,12 @@ async function main() {
   for (let k = TFS.findIndex((x) => x[0] === tf.name); k < TFS.length; k += 1) {
     tf = { name: TFS[k][0], secs: TFS[k][1] }; tfMs = tf.secs * 1000; const pad = Math.max(padMs, tfMs * 12);
     winA = Math.floor((t.t0 - pad) / tfMs) * tfMs; winB = Math.min(Math.ceil((t.t1 + pad) / tfMs) * tfMs, Date.now());
-    const raw = await D.hl({ type: 'candleSnapshot', req: { coin: t.coin, interval: tf.name, startTime: winA, endTime: winB } });
+    const raw = await D.hl({ type: 'candleSnapshot', req: { coin: t.coin, interval: tf.name, startTime: winA, endTime: winB } }).catch(() => null); // no answer for this size: try the next
     candles = Array.isArray(raw) ? raw.map((x) => ({ t: x.t, o: +x.o, h: +x.h, l: +x.l, c: +x.c })).filter((c) => c.t >= winA && c.t < winB) : [];
     if (candles.length && candles[0].t <= t.t0) break;
     candles = [];
   }
-  if (!candles.length) throw new Error(`no price history for ${t.coin} around ${new Date(t.t0).toISOString().slice(0, 16)}Z`);
+  if (!candles.length) throw new Error(`no candles for ${t.coin} around ${new Date(t.t0).toISOString().slice(0, 16)}Z. HyperLiquid has no price history for that market and time, or it did not answer: try once more.`);
   const m = measure(t, candles, tfMs, lastStop, lastTp, exit);
 
   const j = journalPlan(t); const lev = Number(args.lev) > 0 ? Number(args.lev) : j ? j.plan.lev : null;

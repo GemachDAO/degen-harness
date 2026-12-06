@@ -141,6 +141,30 @@ show where price went next. Read-only.
 
 Writes `out/<coin>-review.html`, and `out/<coin>-review.png` with `--png`.
 
+## journal.js: every trade, from plan to result
+
+```bash
+node journal.js                      # write any missing results, then show the last 30 days
+node journal.js --days 90 --coin ETH
+node journal.js note "stop was 0.12% from entry, too tight for a 15m swing"    # the lesson, on the last closed trade
+node journal.js thesis "fading the 1450 zone" --n 2                             # the reason, on an older trade
+```
+
+`journal.jsonl` is the record of your trading. The order engine writes a line every time an order is sent or changed, with the
+full plan and the reason you gave (`fire ... --thesis "why"`). A stop-out or a target fill happens on the exchange with no command
+run, so `journal.js` reads your HyperLiquid fills and writes one result line per finished trade:
+
+- how it ended (stopped, target hit, closed by hand, liquidated), entry and exit, price P&L, fees and net;
+- the plan next to it: planned stop, target and dollars at risk, and the result in R;
+- how far a loss went past the planned loss, split into fees and the fill past the stop price;
+- whether the stop or target was moved, and the best and worst point while the trade was open;
+- the reason for the trade and the lesson afterwards, in your words.
+
+It runs by itself from `pos.js` and after `fire` and `flat`, so a trade is written down the next time you look at the account.
+Trades placed on gdex.pro are recorded too, without a plan. The file only ever grows; nothing in it is rewritten.
+
+The file is on this machine only and is never committed. Copy it somewhere safe if you want to keep it.
+
 ## stats.js: your scorecard
 
 ```bash

@@ -164,6 +164,17 @@ node review.js --coin xyz:SP500 --note "14:30 thought about closing early, held"
 A finished trade drawn from your fills: entry, where the stop and target sat, the close, and what price did afterwards. `--note`
 marks moments along the way. Ask Claude "review my last trade" or "show me what went wrong".
 
+### Journal: every trade, from plan to result
+
+```bash
+node journal.js
+node journal.js note "stop too tight for the swing"
+```
+
+Each order is written down with its plan and your reason. When the trade ends, even by a stop that filled while you were away,
+the result goes next to it: net after fees, the planned loss against the real one, fees, slippage past the stop, and your lesson.
+Ask Claude "show my journal" or just say what you learned.
+
 ### Sectors: the whole board
 
 ```bash

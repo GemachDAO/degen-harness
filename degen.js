@@ -379,6 +379,13 @@ async function adjust(cmd, args, wallet) {
   return out;
 }
 
+// Trades that finished since the last command (this close, or a stop or target that filled on the exchange) get their result
+// line in the journal. It never fails the command: journal.js writes nothing when HyperLiquid does not answer.
+async function journaled(out) {
+  if (MOCK) return out;
+  const fresh = await require('./journal.js').sync(); if (fresh.length) out.journaled = fresh.map((r) => require('./journal.js').line(r));
+  return out;
+}
 async function main() {
   const [cmd, ...rest] = process.argv.slice(2);
   const args = parseArgs(rest);
@@ -413,9 +420,10 @@ async function main() {
     const after = await reread(wallet.managed);
     const got = after.positions.find((x) => x.coin === p.coin);
     if (got && got.lev !== p.lev) p.warnings.push(`asked for ${p.lev}x but the exchange holds this at ${got.lev}x. Size, stop and target prices are as planned; percent-of-margin figures on screen will differ.`);
+    if (!args.thesis) p.warnings.push('no --thesis: the journal will not know why this trade was taken (add it later: journal.js thesis "...")');
     const out = { unread: after.unread, ok: true, action: p.orderType === 'limit' ? 'fire-limit' : 'fire', resting: p.orderType === 'limit' ? after.entries.filter((o) => o.coin === p.coin) : undefined, plan: p, positions: after.positions, orders: after.orders, equity: after.equity };
     fs.appendFileSync(JOURNAL, JSON.stringify({ t: new Date().toISOString(), ...out, thesis: args.thesis || '' }) + '\n');
-    return out;
+    return journaled(out);
   }
   if (cmd === 'flat') {
     const acct = await account(wallet.managed);
@@ -435,7 +443,7 @@ async function main() {
     const out = { unread: after.unread, ok: after.unread ? closed.every((c) => c.res && c.res.isSuccess !== false && !c.res.error) : left.length === 0, action: 'flat', closed, positions: after.positions, orders: after.orders, equity: after.equity };
     if (left.length) out.error = 'STILL OPEN: ' + left.map((x) => x.coin).join(', ') + ' - the close did not go through';
     fs.appendFileSync(JOURNAL, JSON.stringify({ t: new Date().toISOString(), ...out }) + '\n');
-    return out;
+    return journaled(out);
   }
   if (cmd === 'orders') { const a = await account(wallet.managed); return { ok: true, entries: a.entries, pendingRisk: a.pendingRisk, orders: a.orders, positions: a.positions.map((x) => ({ coin: x.coin, szi: x.szi, entry: x.entry, lev: x.lev })) }; }
   if (cmd === 'cancel') {

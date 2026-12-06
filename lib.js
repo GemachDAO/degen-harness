@@ -35,7 +35,7 @@ function trips(fills, keep = false) {
   for (const f of [...fills].sort((a, b) => a.time - b.time)) {
     const sz = Number(f.sz) * (f.side === 'B' ? 1 : -1); const start = Number(f.startPosition); const end = start + sz;
     let t = open.get(f.coin);
-    if (!t) { t = { coin: f.coin, t0: f.time, side: sz > 0 ? 'long' : 'short', entryNotional: 0, entrySz: 0, pnl: 0, fees: 0, fills: 0, maxSz: 0 }; if (keep) t.evs = []; open.set(f.coin, t); }
+    if (!t) { t = { coin: f.coin, t0: f.time, side: sz > 0 ? 'long' : 'short', entryNotional: 0, entrySz: 0, pnl: 0, fees: 0, fills: 0, maxSz: 0, whole: Math.abs(start) < 1e-12 }; if (keep) t.evs = []; open.set(f.coin, t); }
     const opens = Math.abs(end) > Math.abs(start);
     if (opens) { t.entryNotional += Number(f.px) * Math.abs(sz); t.entrySz += Math.abs(sz); }
     if (keep) t.evs.push({ time: f.time, px: Number(f.px), sz: Math.abs(sz), opens, oid: f.oid, pnl: Number(f.closedPnl || 0), liquidation: !!f.liquidation });
@@ -44,4 +44,16 @@ function trips(fills, keep = false) {
   }
   return { closed: out, stillOpen: [...open.values()] };
 }
-module.exports = { walletPath, loadSdk, bail, trips, DEFAULT_WALLET };
+const JOURNAL = path.join(__dirname, 'journal.jsonl');
+/** Every line of the journal, oldest first. A missing file is an empty journal. */
+function readJournal(file = JOURNAL) {
+  try { return fs.readFileSync(file, 'utf8').split('\n').filter(Boolean).map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean); } catch { return []; }
+}
+/**
+ * The journal line of the order that opened a round trip: same market and side, placed within the week before the first fill.
+ * A market order fills a few seconds before its journal line is written, so the line may be up to a minute after the fill.
+ */
+function planFor(t, J) {
+  return J.filter((x) => x.plan && x.ok !== false && x.plan.coin === t.coin && x.plan.side === t.side && new Date(x.t).getTime() <= t.t0 + 60e3 && t.t0 - new Date(x.t).getTime() < 7 * 86400e3).pop() || null;
+}
+module.exports = { walletPath, loadSdk, bail, trips, readJournal, planFor, JOURNAL, DEFAULT_WALLET };

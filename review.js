@@ -21,7 +21,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
-const { bail, trips } = require('./lib.js');
+const { bail, trips, readJournal, planFor } = require('./lib.js');
 
 const TFS = [['1m', 60], ['5m', 300], ['15m', 900], ['1h', 3600], ['4h', 14400], ['1d', 86400]];
 const fmt = (v) => (v >= 1000 ? v.toFixed(v >= 10000 ? 0 : 1) : v >= 10 ? v.toFixed(2) : v >= 0.1 ? v.toFixed(4) : v.toPrecision(4));
@@ -108,12 +108,18 @@ function parseArgs(argv) {
   for (let i = 0; i < argv.length; i += 1) { if (!argv[i].startsWith('--')) continue; const k = argv[i].slice(2); const v = argv[i + 1]; const val = v == null || v.startsWith('--') ? true : v; if (val !== true) i += 1; if (k === 'note') { if (val !== true) args.note.push(val); } else args[k] = val; }
   return args;
 }
-function journalPlan(t) {
-  let J = []; try { J = fs.readFileSync(path.join(__dirname, 'journal.jsonl'), 'utf8').split('\n').filter(Boolean).map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter((j) => j && j.plan && j.ok !== false); } catch { /* no journal: the trade was not placed from this machine */ }
-  // a market order fills a few seconds before its journal line is written, so the line may be up to a minute after the fill
-  return J.filter((x) => x.plan.coin === t.coin && x.plan.side === t.side && new Date(x.t).getTime() <= t.t0 + 60e3 && t.t0 - new Date(x.t).getTime() < 7 * 86400e3).pop() || null;
+/** Candles around a trade. HyperLiquid keeps about 5000 candles per size, so an old trade may have no small ones left: step up until it is covered. */
+async function candlesFor(hl, t, now = Date.now()) {
+  const held = t.t1 - t.t0; const padMs = Math.max(held * 0.8, 45 * 60e3); const first = pickTf(held + padMs * 2);
+  for (let k = TFS.findIndex((x) => x[0] === first.name); k < TFS.length; k += 1) {
+    const tf = { name: TFS[k][0], secs: TFS[k][1] }; const tfMs = tf.secs * 1000; const pad = Math.max(padMs, tfMs * 12);
+    const winA = Math.floor((t.t0 - pad) / tfMs) * tfMs; const winB = Math.min(Math.ceil((t.t1 + pad) / tfMs) * tfMs, now);
+    const raw = await Promise.resolve(hl({ type: 'candleSnapshot', req: { coin: t.coin, interval: tf.name, startTime: winA, endTime: winB } })).catch(() => null); // no answer for this size: try the next
+    const candles = Array.isArray(raw) ? raw.map((x) => ({ t: x.t, o: +x.o, h: +x.h, l: +x.l, c: +x.c })).filter((c) => c.t >= winA && c.t < winB) : [];
+    if (candles.length && candles[0].t <= t.t0) return { tf, tfMs, winA, winB, candles };
+  }
+  return null;
 }
-
 async function main() {
   const args = parseArgs(process.argv.slice(2)); const D = require('./degen.js');
   const COLOR = !args['no-color'] && !args.json && !process.env.NO_COLOR;
@@ -142,21 +148,12 @@ async function main() {
   const exit = closedSz ? closes.reduce((a, f) => a + f.px * f.sz, 0) / closedSz : t.entry;
 
   // window: the trade, with room before it and (as far as time has passed) after it
-  const held = t.t1 - t.t0; const padMs = Math.max(held * 0.8, 45 * 60e3);
-  // HyperLiquid keeps about 5000 candles per size, so an old trade may have no small candles left: step up until it is covered
-  let tf = pickTf(held + padMs * 2); let tfMs; let winA; let winB; let candles = [];
-  for (let k = TFS.findIndex((x) => x[0] === tf.name); k < TFS.length; k += 1) {
-    tf = { name: TFS[k][0], secs: TFS[k][1] }; tfMs = tf.secs * 1000; const pad = Math.max(padMs, tfMs * 12);
-    winA = Math.floor((t.t0 - pad) / tfMs) * tfMs; winB = Math.min(Math.ceil((t.t1 + pad) / tfMs) * tfMs, Date.now());
-    const raw = await D.hl({ type: 'candleSnapshot', req: { coin: t.coin, interval: tf.name, startTime: winA, endTime: winB } }).catch(() => null); // no answer for this size: try the next
-    candles = Array.isArray(raw) ? raw.map((x) => ({ t: x.t, o: +x.o, h: +x.h, l: +x.l, c: +x.c })).filter((c) => c.t >= winA && c.t < winB) : [];
-    if (candles.length && candles[0].t <= t.t0) break;
-    candles = [];
-  }
-  if (!candles.length) throw new Error(`no candles for ${t.coin} around ${new Date(t.t0).toISOString().slice(0, 16)}Z. HyperLiquid has no price history for that market and time.`);
+  const held = t.t1 - t.t0; const cf = await candlesFor(D.hl, t);
+  if (!cf) throw new Error(`no candles for ${t.coin} around ${new Date(t.t0).toISOString().slice(0, 16)}Z. HyperLiquid has no price history for that market and time.`);
+  const { tf, tfMs, winA, winB, candles } = cf;
   const m = measure(t, candles, tfMs, lastStop, lastTp, exit);
 
-  const j = journalPlan(t); const lev = Number(args.lev) > 0 ? Number(args.lev) : j ? j.plan.lev : null;
+  const j = planFor(t, readJournal()); const lev = Number(args.lev) > 0 ? Number(args.lev) : j ? j.plan.lev : null;
   const margin = lev ? t.notional / lev : null; const ofMargin = (v) => (margin ? Number((v / margin * 100).toFixed(2)) : null);
   let equity = j && Number(j.equity) > 0 ? Number(j.equity) : j && j.plan.brake && j.plan.brake.equity > 0 ? j.plan.brake.equity : null; // the account value the plan was sized against
   if (equity == null && !args['no-account']) {
@@ -232,4 +229,4 @@ async function main() {
   }
   if (!args.json) console.log(C.dim('\n  Built from your HyperLiquid fills and past orders. Best, worst and after-the-close prices are candle highs and lows.\n'));
 }
-if (require.main === module) main().catch(bail); else module.exports = { pickTf, protection, exitKind, measure, parseNote, parseArgs };
+if (require.main === module) main().catch(bail); else module.exports = { pickTf, protection, exitKind, measure, parseNote, parseArgs, candlesFor, fmt, usd, pct, dur, stamp };

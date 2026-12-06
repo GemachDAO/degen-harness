@@ -44,6 +44,7 @@ Check it loaded: type `/degen` in Claude Code, or just say "am I set up".
 |---|---|
 | "what am I up" | `pos.js` |
 | "how am I doing this week" | `stats.js --days 7` |
+| "show my journal", "note that the stop was too tight" | `journal.js`, `journal.js note "..."` |
 | "review my last trade", "what went wrong on ETH" | `review.js [--coin ETH] --png` |
 | "am I set up", "where's my money" | `setup.js check` |
 | "deposit 50", "take 50 out" | `setup.js deposit` / `withdraw` |

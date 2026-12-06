@@ -62,4 +62,42 @@ ok('doc links and images exist');
   const c = walk({ ...p, isLong: true, stop: 98, tp: 105 }, [101, 99], null); assert.strictEqual(c.outcome.type, 'open'); assert.strictEqual(c.outcome.net, -11); assert.strictEqual(c.pts[0].pctAccount, null);
   ok('trade preview path maths');
 }
+// 8. trade review: round trips keep their fills, the stop and target steps come from the order history, and the measures are right
+{
+  const { trips } = require(path.join(root, 'lib.js'));
+  const R = require(path.join(root, 'review.js'));
+  const H = 3600e3; const t0 = Date.UTC(2026, 11, 5, 16, 12); const t1 = t0 + 70 * 60e3;
+  const fills = [
+    { coin: 'ETH', px: '1300', sz: '1', side: 'A', time: t0, startPosition: '0', closedPnl: '0', fee: '0.5', oid: 1 },
+    { coin: 'ETH', px: '1330', sz: '1', side: 'B', time: t1, startPosition: '-1', closedPnl: '-30', fee: '0.5', oid: 3 },
+    { coin: 'BTC', px: '60000', sz: '0.1', side: 'B', time: t1, startPosition: '0', closedPnl: '0', fee: '1', oid: 9 },
+  ];
+  const { closed, stillOpen } = trips(fills, true); assert.strictEqual(closed.length, 1); assert.strictEqual(stillOpen.length, 1);
+  const t = closed[0]; assert.strictEqual(t.side, 'short'); assert.strictEqual(t.entry, 1300); assert.strictEqual(t.net, -31); assert.strictEqual(t.evs.length, 2); assert.ok(t.evs[0].opens && !t.evs[1].opens);
+  assert.strictEqual(trips(fills).closed[0].evs, undefined);
+  const ord = (oid, orderType, px, timestamp, status, statusTimestamp, isTrigger = true) => ({ order: { coin: 'ETH', oid, orderType, triggerPx: String(px), limitPx: String(px), timestamp, isTrigger, reduceOnly: true, tif: null }, status, statusTimestamp });
+  const orders = [
+    ord(2, 'Stop Market', 1340, t0, 'open', t0), ord(2, 'Stop Market', 1340, t0, 'canceled', t0 + 20 * 60e3),      // first stop, later moved
+    ord(3, 'Stop Market', 1330, t0 + 20 * 60e3, 'open', t0 + 20 * 60e3), ord(3, 'Stop Market', 1330, t0 + 20 * 60e3, 'triggered', t1), ord(3, 'Stop Market', 0, t1, 'filled', t1, false),
+    ord(4, 'Take Profit Market', 1210, t0, 'open', t0), ord(4, 'Take Profit Market', 1210, t0, 'siblingFilledCanceled', t1),
+    ord(7, 'Stop Market', 1500, t0 - 9 * H, 'canceled', t0 - 8 * H),                                                   // an older trade's stop: ignored
+    { order: { coin: 'BTC', oid: 8, orderType: 'Stop Market', triggerPx: '1', timestamp: t0, isTrigger: true, reduceOnly: true }, status: 'open', statusTimestamp: t0 },
+  ];
+  const p = R.protection(orders, t); assert.deepStrictEqual(p.stop.map((s) => s.px), [1340, 1330]); assert.strictEqual(p.stop[1].a, t0 + 20 * 60e3); assert.strictEqual(p.stop[1].b, t1);
+  assert.deepStrictEqual(p.target.map((s) => s.px), [1210]); assert.strictEqual(R.exitKind(t, orders, p), 'stop');
+  assert.strictEqual(R.exitKind({ ...t, evs: [t.evs[0], { ...t.evs[1], oid: 99 }] }, orders, p), 'closed');
+  const tf = 15 * 60e3; const cs = [[-1, 1305, 1295], [0, 1302, 1290], [1, 1296, 1284], [2, 1310, 1292], [3, 1325, 1305], [4, 1328, 1318], [5, 1360, 1335], [6, 1338, 1299], [7, 1301, 1205]]
+    .map(([k, h, l]) => ({ t: t0 - 12 * 60e3 + k * tf, o: l, h, l, c: h }));
+  const m = R.measure(t, cs, tf, 1330, 1210, 1330);
+  assert.strictEqual(m.best.px, 1284); assert.strictEqual(m.best.pnl, 16); assert.strictEqual(m.worst.px, 1330); assert.strictEqual(m.worst.pnl, -30);
+  assert.strictEqual(m.after.worst.px, 1338); assert.strictEqual(m.after.backToEntryAt, cs[7].t); assert.strictEqual(m.after.targetAt, cs[8].t); assert.strictEqual(m.after.end.pnl, -1);
+  assert.strictEqual(R.pickTf(4 * H).name, '5m'); assert.strictEqual(R.pickTf(30 * 86400e3).name, '1d');
+  const win = [t0 - 2 * H, t1 + 2 * H];
+  assert.strictEqual(R.parseNote('16:44 asked about flipping long', win, [t0, t1]).t, Date.UTC(2026, 11, 5, 16, 44));
+  assert.strictEqual(R.parseNote('2026-12-05T17:05Z later', win, [t0, t1]).t, Date.UTC(2026, 11, 5, 17, 5));
+  assert.ok(R.parseNote('no time here', win, [t0, t1]).error); assert.ok(R.parseNote('03:00 outside', win, [t0, t1]).error);
+  assert.deepStrictEqual(R.parseArgs(['--coin', 'ETH', '--note', '16:44 a', '--png', '--note', '17:00 b']), { note: ['16:44 a', '17:00 b'], coin: 'ETH', png: true });
+  for (const f of ['review.template.html', 'preview.template.html', 'mom.template.html', 'track.template.html', 'vol3d.template.html']) { const h = fs.readFileSync(path.join(root, f), 'utf8'); assert.ok(h.includes('/*LOGO*/') && h.includes('GEMACH'), f + ' has lost the Gemach header'); }
+  ok('trade review maths and branded templates');
+}
 console.log(`\n${n} checks passed`);

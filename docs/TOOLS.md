@@ -117,6 +117,30 @@ node pos.js --watch 10      # refresh every 10 seconds
 node pos.js --json
 ```
 
+## review.js: look back at a closed trade
+
+![Trade review](img/review.png)
+
+```bash
+node review.js --png                      # the last closed trade
+node review.js --coin ETH --n 2 --png     # the ETH trade before the last one
+node review.js --list --days 60           # closed trades and their numbers
+node review.js --coin ETH --note "16:44 asked about flipping long, stayed short" --png
+```
+
+Draws a finished trade from your HyperLiquid fills and past orders: where you got in, where the stop and the target sat (a step
+for every time one was moved), where it closed and why (stopped, target hit, closed by hand, liquidated), and the candles after
+the close. Below the chart: the result after fees, the best and worst point while it was open, and what the same position would
+show where price went next. Read-only.
+
+- `--note "HH:MM text"` marks a moment on the chart with the price and the position's profit or loss at that minute. Times are
+  UTC; repeat the flag for more. Use it for what was said or decided along the way.
+- Leverage, margin and account size come from the plan in `journal.jsonl`. For a trade placed somewhere else, pass `--lev N`.
+- Old trades are drawn with larger candles, because HyperLiquid keeps about 5000 candles of each size.
+- It reports what happened. It does not say what should have been done.
+
+Writes `out/<coin>-review.html`, and `out/<coin>-review.png` with `--png`.
+
 ## stats.js: your scorecard
 
 ```bash

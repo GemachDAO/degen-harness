@@ -1,6 +1,6 @@
 ---
 name: degen
-description: Drive the Degen perp trading harness (HyperLiquid through GDEX) by talking. Use for "show me the action", "scope <market>", "levels on X", "3D on X", "what am I up", "long/short X", "limit at", "move my stop", "stop to breakeven", "extend the target", "close it", "how am I doing", "set me up", "fund my account", sectors, momentum, tracker, or any perp trade on this account.
+description: Drive the Degen perp trading harness (HyperLiquid through GDEX) by talking. Use for "show me the action", "scope <market>", "levels on X", "3D on X", "what am I up", "long/short X", "limit at", "move my stop", "stop to breakeven", "extend the target", "close it", "how am I doing", "review my last trade", "what went wrong", "show me that trade", "set me up", "fund my account", sectors, momentum, tracker, or any perp trade on this account.
 ---
 
 # Degen harness
@@ -35,6 +35,7 @@ Tell the user to back up the key file (`~/.degen/wallet.json`). Never open, prin
 | "show me the action", "what's moving" | `sectors.js`, `scan.js --top 12`, `mom.js --hunt --top 12`, `pos.js` |
 | "show me X", "scope X", "let me see X" | `scope.js X` — then show the three PNGs and the interactive 3-D HTML. Always both the momentum chart and the 3-D terrain. |
 | "show me the trade", "what would that look like", "preview it", "what if it swings to A then B" | `preview.js --coin X --side long\|short --stop PX --tp-px PX [--entry PX] [--lev N] [--path a,b,c] --png` — then show the PNG. Same trade flags as `plan`; `--path` is the prices the user thinks it swings through. Nothing is sent. |
+| "review my last trade", "show me that trade", "what went wrong", "where did I get stopped", "show me where you didn't listen" | `review.js [--coin X] [--n N] --png` — then show the PNG. A closed trade drawn from the fills: entry, where the stop and target sat, the close, and what price did afterwards. Mark each moment from the conversation that matters with `--note "HH:MM what was said or done"` (UTC, repeatable), for example when the user asked to flip or close and it was not done. `--list` shows the closed trades and their numbers. |
 | "levels on X", "where does my stop go" | `levels.js X [--budget PCT]` |
 | "3D on X" | `vol3d.js X` then `shot.js out/X-3d.html`, show PNG + HTML |
 | "track X", "is it chop or trending" | `track.js X [--tf 5m] [--png]` |
@@ -77,6 +78,7 @@ Rules:
 5. Never print the wallet file, keys or `.session.json`. Read-only tools use the public address in `config.json`.
 6. In chat, terminal colours do not show: use 🟢 🔴 🟡 and plain tables. Lead with the call, then the numbers.
 7. The user's read decides the trade. The tools measure; they do not predict. Do not present any read-out as a signal that "works", and do not lecture about size once the numbers in rule 1 have been stated.
+8. Every chart comes from a harness tool (`scope.js`, `mom.js`, `vol3d.js`, `track.js`, `preview.js`, `review.js`), so it carries the Gemach header and the tool's own numbers. Never draw a chart yourself with hand-written HTML, SVG or a plotting library. If no tool draws what was asked, say so and show the closest one.
 
 ## Facts that change decisions
 

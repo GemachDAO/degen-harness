@@ -29,4 +29,19 @@ function bail(e) {
   else console.error(process.env.DEGEN_DEBUG ? String((e && e.stack) || e) : 'Error: ' + first + '   (set DEGEN_DEBUG=1 for the full trace)');
   process.exit(1);
 }
-module.exports = { walletPath, loadSdk, bail, DEFAULT_WALLET };
+/** Group HyperLiquid fills into round trips per market (flat -> flat). With keep, each trip also carries its fills as `evs`. */
+function trips(fills, keep = false) {
+  const open = new Map(); const out = [];
+  for (const f of [...fills].sort((a, b) => a.time - b.time)) {
+    const sz = Number(f.sz) * (f.side === 'B' ? 1 : -1); const start = Number(f.startPosition); const end = start + sz;
+    let t = open.get(f.coin);
+    if (!t) { t = { coin: f.coin, t0: f.time, side: sz > 0 ? 'long' : 'short', entryNotional: 0, entrySz: 0, pnl: 0, fees: 0, fills: 0, maxSz: 0 }; if (keep) t.evs = []; open.set(f.coin, t); }
+    const opens = Math.abs(end) > Math.abs(start);
+    if (opens) { t.entryNotional += Number(f.px) * Math.abs(sz); t.entrySz += Math.abs(sz); }
+    if (keep) t.evs.push({ time: f.time, px: Number(f.px), sz: Math.abs(sz), opens, oid: f.oid, pnl: Number(f.closedPnl || 0), liquidation: !!f.liquidation });
+    t.pnl += Number(f.closedPnl || 0); t.fees += Number(f.fee || 0); t.fills += 1; t.maxSz = Math.max(t.maxSz, Math.abs(end), Math.abs(start)); t.t1 = f.time;
+    if (Math.abs(end) < 1e-12) { t.net = t.pnl - t.fees; t.notional = t.entryNotional; t.entry = t.entrySz ? t.entryNotional / t.entrySz : 0; out.push(t); open.delete(f.coin); }
+  }
+  return { closed: out, stillOpen: [...open.values()] };
+}
+module.exports = { walletPath, loadSdk, bail, trips, DEFAULT_WALLET };
